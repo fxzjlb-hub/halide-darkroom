@@ -4,7 +4,7 @@ Adobe Photoshop（`24.4+`，Windows / macOS）胶片暗房插件，提供 5 款�
 
 ## 直接安装（普通用户）
 
-1. 前往本仓库 **Releases** 页面下载 `Halide-Darkroom-v1.0.0-安装包.zip` 并解压。
+1. 前往本仓库 **Releases** 页面下载 `Halide-Darkroom-v1.0.0-Installer.zip` 并解压。
 2. 无需安装 Creative Cloud Desktop 或开发者工具，直接双击安装：
    - **Windows**：双击 `双击我安装.bat`
    - **macOS**：双击 `双击我安装.command`
