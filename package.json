@@ -1,0 +1,28 @@
+{
+  "name": "halide-darkroom",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Physical film simulation Adobe Photoshop UXP plugin & standalone WebGL2 darkroom lab",
+  "scripts": {
+    "dev:lab": "vite --config vite.config.lab.ts",
+    "build:lab": "vite build --config vite.config.lab.ts",
+    "build:uxp-webview": "vite build --config vite.config.uxp-webview.ts",
+    "build:uxp-host": "vite build --config vite.config.uxp-host.ts",
+    "build:uxp": "npm run build:uxp-webview && npm run build:uxp-host",
+    "build": "npm run build:lab && npm run build:uxp",
+    "typecheck": "tsc --noEmit",
+    "pack:ccx": "node scripts/pack-ccx.mjs",
+    "pack:installers": "node scripts/build-installers.mjs",
+    "pack:all": "npm run pack:ccx && npm run pack:installers",
+    "verify": "node scripts/verify-engine.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "jszip": "^3.10.1",
+    "playwright-core": "^1.49.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

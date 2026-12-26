@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <!-- Outer 35mm film frame -->
+  <rect x="4" y="7" width="40" height="34" rx="4" stroke="#E5E7EB" stroke-width="2.5"/>
+  <!-- Sprocket holes top & bottom -->
+  <rect x="9" y="10.5" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <rect x="16.5" y="10.5" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <rect x="28" y="10.5" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <rect x="35.5" y="10.5" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <rect x="9" y="35" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <rect x="16.5" y="35" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <rect x="28" y="35" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <rect x="35.5" y="35" width="3.5" height="2.5" rx="0.8" fill="#E5E7EB"/>
+  <!-- Darkroom aperture iris -->
+  <circle cx="24" cy="24" r="8.5" stroke="#F59E0B" stroke-width="2.2"/>
+  <circle cx="24" cy="24" r="3.2" fill="#F59E0B"/>
+</svg>

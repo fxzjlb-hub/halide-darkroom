@@ -1,0 +1,82 @@
+{
+  "id": "com.halidedarkroom.uxp",
+  "name": "Halide Darkroom",
+  "version": "1.0.0",
+  "main": "index.html",
+  "manifestVersion": 5,
+  "host": {
+    "app": "PS",
+    "minVersion": "24.4.0"
+  },
+  "requiredPermissions": {
+    "localFileSystem": "plugin",
+    "webview": {
+      "allow": "yes",
+      "allowLocalRendering": "yes",
+      "domains": "all",
+      "enableMessageBridge": "localAndRemote"
+    }
+  },
+  "entrypoints": [
+    {
+      "type": "panel",
+      "id": "halideDarkroomPanel",
+      "minimumSize": {
+        "width": 360,
+        "height": 540
+      },
+      "maximumSize": {
+        "width": 2400,
+        "height": 1800
+      },
+      "preferredDockedSize": {
+        "width": 440,
+        "height": 780
+      },
+      "preferredFloatingSize": {
+        "width": 1120,
+        "height": 760
+      },
+      "label": {
+        "default": "Halide Darkroom",
+        "zh": "Halide Darkroom 物理胶片暗房"
+      },
+      "icons": [
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/panel-dark.png",
+          "scale": [1, 2],
+          "theme": ["darkest", "dark", "medium"],
+          "species": ["chrome"]
+        },
+        {
+          "width": 23,
+          "height": 23,
+          "path": "icons/panel-light.png",
+          "scale": [1, 2],
+          "theme": ["lightest", "light"],
+          "species": ["chrome"]
+        }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "width": 24,
+      "height": 24,
+      "path": "icons/plugin-dark.png",
+      "scale": [1, 2],
+      "theme": ["darkest", "dark", "medium"],
+      "species": ["pluginList"]
+    },
+    {
+      "width": 24,
+      "height": 24,
+      "path": "icons/plugin-light.png",
+      "scale": [1, 2],
+      "theme": ["lightest", "light"],
+      "species": ["pluginList"]
+    }
+  ]
+}

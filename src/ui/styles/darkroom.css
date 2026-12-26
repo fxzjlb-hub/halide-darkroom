@@ -1,0 +1,1197 @@
+/* ==========================================================================
+   Halide Darkroom — Precision Enlarger / Rangefinder Instrument Stylesheet
+   HARD RULE: ZERO CSS filter properties on the image canvas.
+   ========================================================================== */
+
+:root {
+  --bg-chassis: #0e0f11;
+  --bg-panel: #121315;
+  --bg-surface: #181a1d;
+  --bg-elevated: #1e2126;
+  --bg-well: #0b0c0e;
+  --bg-viewport: #090a0b;
+
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-machined: rgba(255, 255, 255, 0.13);
+  --border-subtle: rgba(255, 255, 255, 0.045);
+
+  --text-primary: #e8eaed;
+  --text-secondary: #9aa1ac;
+  --text-muted: #626973;
+
+  --led-amber: #f59e0b;
+  --led-amber-dim: rgba(245, 158, 11, 0.16);
+  --led-amber-glow: rgba(245, 158, 11, 0.38);
+
+  --led-red: #ef4444;
+  --led-red-dim: rgba(239, 68, 68, 0.16);
+  --led-red-glow: rgba(239, 68, 68, 0.45);
+
+  --led-green: #22c55e;
+  --led-cyan: #38bdf8;
+
+  --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --sidebar-width: 344px;
+  --topbar-height: 44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-chassis);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Root Layout Shell
+   -------------------------------------------------------------------------- */
+.darkroom-root {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg-chassis);
+}
+
+/* Top Instrument Header */
+.dk-header {
+  height: var(--topbar-height);
+  flex: 0 0 var(--topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: linear-gradient(180deg, #17191c 0%, #121315 100%);
+  border-bottom: 1px solid var(--border-hairline);
+  gap: 12px;
+}
+
+.dk-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dk-brand-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--led-red);
+  box-shadow: 0 0 8px var(--led-red-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.dk-brand-led.active {
+  background: var(--led-amber);
+  box-shadow: 0 0 8px var(--led-amber-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.dk-brand-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.dk-brand-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-well);
+  border: 1px solid var(--border-machined);
+  color: var(--led-amber);
+  text-transform: uppercase;
+}
+
+.dk-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  justify-content: center;
+}
+
+.dk-doc-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  max-width: 440px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dk-doc-readout .accent {
+  color: var(--led-amber);
+}
+
+.dk-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Main Workspace Split */
+.dk-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+/* Left Viewport Column */
+.dk-stage-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-viewport);
+  position: relative;
+}
+
+/* Right Control Panel */
+.dk-panel-col {
+  width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-hairline);
+  min-height: 0;
+}
+
+.dk-panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dk-panel-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.dk-panel-scroll::-webkit-scrollbar-track {
+  background: var(--bg-panel);
+}
+.dk-panel-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+}
+.dk-panel-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* --------------------------------------------------------------------------
+   Shared Buttons & Inputs
+   -------------------------------------------------------------------------- */
+.dk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-machined);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
+}
+
+.dk-btn:hover {
+  background: var(--bg-elevated);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.dk-btn:active {
+  transform: translateY(0.5px);
+}
+
+.dk-btn.active {
+  background: var(--led-amber-dim);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: var(--led-amber);
+}
+
+.dk-btn.danger-active {
+  background: var(--led-red-dim);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fca5a5;
+}
+
+.dk-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.dk-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.dk-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--border-hairline);
+  color: var(--text-primary);
+}
+
+.dk-btn-icon {
+  padding: 0 7px;
+  min-width: 26px;
+}
+
+.dk-select {
+  height: 26px;
+  padding: 0 22px 0 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-machined);
+  background: var(--bg-well);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+
+.dk-select:focus {
+  border-color: var(--led-amber);
+}
+
+/* --------------------------------------------------------------------------
+   Viewport Stage & Canvas
+   -------------------------------------------------------------------------- */
+.dk-viewport-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.025) 0%, rgba(0, 0, 0, 0) 65%),
+    var(--bg-viewport);
+  cursor: grab;
+}
+
+.dk-viewport-wrap.dragging {
+  cursor: grabbing;
+}
+
+.dk-viewport-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* CRITICAL: NO CSS filter property may ever be applied to #halide-canvas */
+.dk-gl-canvas {
+  display: block;
+  transform-origin: center center;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  image-rendering: auto;
+  will-change: transform;
+}
+
+/* Composition Guides Overlay (SVG aligned over canvas bounds) */
+.dk-guides-overlay {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Split-Screen Divider */
+.dk-split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--led-amber);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+  z-index: 6;
+  cursor: ew-resize;
+  display: none;
+}
+
+.dk-split-divider.visible {
+  display: block;
+}
+
+.dk-split-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(18, 19, 21, 0.92);
+  border: 1px solid var(--led-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--led-amber);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: -1px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+.dk-split-label {
+  position: absolute;
+  top: 12px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  background: rgba(14, 15, 17, 0.84);
+  border: 1px solid var(--border-machined);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 5;
+  text-transform: uppercase;
+}
+
+.dk-split-label.left {
+  left: 12px;
+}
+
+.dk-split-label.right {
+  right: 12px;
+  color: var(--led-amber);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+/* Compare Original Floating Pill */
+.dk-compare-badge {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: var(--radius-xs);
+  background: rgba(18, 19, 21, 0.92);
+  border: 1px solid var(--led-red);
+  color: #fca5a5;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 90ms ease;
+}
+
+.dk-compare-badge.visible {
+  opacity: 1;
+}
+
+/* Drag & Drop Overlay (Lab Mode) */
+.dk-drop-overlay {
+  position: absolute;
+  inset: 12px;
+  border: 2px dashed var(--led-amber);
+  border-radius: var(--radius-md);
+  background: rgba(14, 15, 17, 0.88);
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.dk-drop-overlay.visible {
+  display: flex;
+}
+
+.dk-drop-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--led-amber);
+  letter-spacing: 0.04em;
+}
+
+.dk-drop-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Viewport Bottom Toolbar */
+.dk-viewport-bar {
+  height: 38px;
+  flex: 0 0 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-hairline);
+  gap: 8px;
+}
+
+.dk-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dk-zoom-readout {
+  min-width: 46px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--led-amber);
+  background: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  padding: 3px 6px;
+}
+
+.dk-fps-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+}
+
+.dk-fps-pill .val {
+  color: var(--led-green);
+}
+
+/* --------------------------------------------------------------------------
+   Film Canister Selector Bar (Bottom of Stage or Top of Panel)
+   -------------------------------------------------------------------------- */
+.dk-canister-strip {
+  flex: 0 0 auto;
+  background: #101113;
+  border-top: 1px solid var(--border-hairline);
+  padding: 8px 12px 10px;
+}
+
+.dk-canister-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.dk-section-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.dk-canister-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+.dk-canister-scroll::-webkit-scrollbar {
+  height: 4px;
+}
+.dk-canister-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+}
+
+.dk-canister-card {
+  position: relative;
+  flex: 1 0 132px;
+  min-width: 126px;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #1b1d21 0%, #141619 100%);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  transition: border-color 140ms ease, transform 120ms ease, box-shadow 140ms ease;
+}
+
+.dk-canister-card:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.dk-canister-card.selected {
+  border-color: var(--led-amber);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35), 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+/* Film Canister Spool Top + Accent Band */
+.dk-canister-band {
+  height: 5px;
+  width: 100%;
+  background: var(--canister-accent, #f59e0b);
+  position: relative;
+}
+
+.dk-canister-card.selected .dk-canister-band {
+  height: 6px;
+}
+
+.dk-canister-body {
+  padding: 7px 9px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dk-canister-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dk-canister-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dk-canister-iso {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-machined);
+  color: var(--led-amber);
+  flex-shrink: 0;
+}
+
+.dk-canister-tag {
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   Right Panel Modules (Histogram, EV Dial, Collapsible Drawer)
+   -------------------------------------------------------------------------- */
+.dk-module {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.dk-module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: rgba(0, 0, 0, 0.18);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dk-module-title {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Histogram Panel */
+.dk-hist-body {
+  padding: 8px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dk-hist-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 82px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.dk-hist-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dk-hist-grid-label {
+  position: absolute;
+  bottom: 3px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+
+.dk-hist-grid-label.dmin { left: 5px; }
+.dk-hist-grid-label.mid { left: 50%; transform: translateX(-50%); }
+.dk-hist-grid-label.shld { right: 5px; }
+
+.dk-hist-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.dk-shoulder-led {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dk-led-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2b2f36;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+
+.dk-led-dot.amber {
+  background: var(--led-amber);
+  box-shadow: 0 0 8px var(--led-amber-glow);
+}
+
+.dk-led-dot.red {
+  background: var(--led-red);
+  box-shadow: 0 0 9px var(--led-red-glow);
+}
+
+.dk-led-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--led-amber);
+}
+
+.dk-led-value.hot {
+  color: var(--led-red);
+}
+
+/* Mechanical EV Exposure Dial / Ruler */
+.dk-ev-body {
+  padding: 9px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dk-ev-readout-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.dk-ev-led {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--led-amber);
+  text-shadow: 0 0 12px var(--led-amber-glow);
+  background: var(--bg-well);
+  border: 1px solid var(--border-machined);
+  border-radius: var(--radius-xs);
+  padding: 2px 9px;
+  min-width: 96px;
+  text-align: right;
+  cursor: pointer;
+}
+
+.dk-ev-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.dk-ev-ruler {
+  position: relative;
+  height: 48px;
+  background: linear-gradient(180deg, #0b0c0e 0%, #14161a 50%, #0b0c0e 100%);
+  border: 1px solid var(--border-machined);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.dk-ev-ruler:focus-visible {
+  outline: 1px solid var(--led-amber);
+}
+
+.dk-ev-scale-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dk-ev-center-needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--led-red);
+  box-shadow: 0 0 8px var(--led-red-glow);
+  pointer-events: none;
+}
+
+.dk-ev-center-needle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--led-red);
+}
+
+.dk-ev-quick-stops {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.dk-stop-chip {
+  flex: 1;
+  height: 20px;
+  border-radius: 2px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-well);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.dk-stop-chip:hover {
+  border-color: rgba(245, 158, 11, 0.45);
+  color: var(--led-amber);
+}
+
+/* --------------------------------------------------------------------------
+   Collapsible Darkroom Fine-Tuning Drawer (Accordion)
+   -------------------------------------------------------------------------- */
+.dk-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dk-accordion {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.dk-accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: rgba(0, 0, 0, 0.16);
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: background 120ms ease;
+}
+
+.dk-accordion-trigger:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.dk-accordion-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dk-accordion-code {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--led-amber);
+  letter-spacing: 0.08em;
+}
+
+.dk-accordion-chevron {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 160ms ease;
+}
+
+.dk-accordion.open .dk-accordion-chevron {
+  transform: rotate(90deg);
+  color: var(--led-amber);
+}
+
+.dk-accordion-body {
+  display: none;
+  padding: 9px 10px 11px;
+  border-top: 1px solid var(--border-subtle);
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dk-accordion.open .dk-accordion-body {
+  display: flex;
+}
+
+/* Parameter Row & Tactile Slider */
+.dk-param {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dk-param-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dk-param-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.dk-param-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--led-amber);
+  cursor: pointer;
+}
+
+.dk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  outline: none;
+  cursor: pointer;
+}
+
+.dk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #d1d5db;
+  border: 1px solid #090a0b;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  transition: background 120ms ease, transform 100ms ease;
+}
+
+.dk-slider::-webkit-slider-thumb:hover {
+  background: var(--led-amber);
+  transform: scale(1.08);
+}
+
+.dk-slider:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Segmented Control (Film Format, Guides) */
+.dk-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 2px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.dk-seg-btn {
+  height: 23px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.dk-seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.dk-seg-btn.active {
+  background: var(--bg-elevated);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: var(--led-amber);
+}
+
+/* Toggle Switch */
+.dk-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 34px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-machined);
+  cursor: pointer;
+  padding: 0;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.dk-toggle-knob {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transform: translateX(2px);
+  transition: transform 140ms ease, background 140ms ease;
+}
+
+.dk-toggle.on {
+  background: var(--led-amber-dim);
+  border-color: var(--led-amber);
+}
+
+.dk-toggle.on .dk-toggle-knob {
+  transform: translateX(18px);
+  background: var(--led-amber);
+  box-shadow: 0 0 6px var(--led-amber-glow);
+}
+
+.dk-color-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Footer Primary Action & Progress
+   -------------------------------------------------------------------------- */
+.dk-panel-footer {
+  flex: 0 0 auto;
+  padding: 10px 12px 12px;
+  background: linear-gradient(180deg, #141619 0%, #101113 100%);
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dk-progress-box {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-xs);
+}
+
+.dk-progress-box.visible {
+  display: flex;
+}
+
+.dk-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.dk-progress-meta .led {
+  color: var(--led-amber);
+}
+
+.dk-progress-track {
+  height: 5px;
+  width: 100%;
+  background: #1b1e23;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.dk-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--led-amber) 0%, #fbbf24 100%);
+  box-shadow: 0 0 8px var(--led-amber-glow);
+  transition: width 90ms linear;
+}
+
+.dk-footer-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.dk-btn-primary {
+  flex: 1;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 158, 11, 0.7);
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  color: #0b0c0e;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.22);
+  transition: filter 120ms ease, transform 100ms ease, opacity 120ms ease;
+}
+
+.dk-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+}
+
+.dk-btn-primary:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.dk-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dk-status-toast {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  min-height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dk-status-toast.error {
+  color: #fca5a5;
+}
+
+.dk-status-toast.success {
+  color: #86efac;
+}
+
+/* Responsive narrow layout for UXP narrow PS dock */
+@media (max-width: 780px) {
+  .dk-workspace {
+    flex-direction: column;
+  }
+  .dk-stage-col {
+    flex: 1 1 50%;
+    min-height: 240px;
+  }
+  .dk-panel-col {
+    width: 100%;
+    flex: 1 1 50%;
+    border-left: none;
+    border-top: 1px solid var(--border-hairline);
+  }
+  .dk-header-meta {
+    display: none;
+  }
+}

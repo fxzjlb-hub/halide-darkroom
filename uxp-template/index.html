@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Halide Darkroom</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #121315;
+      color: #d4d7dc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Mono", "Cascadia Mono", Consolas, monospace;
+    }
+
+    .uxp-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background-color: #121315;
+    }
+
+    #darkroom-webview {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background-color: #121315;
+    }
+
+    #uxp-loading-overlay {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #121315;
+      z-index: 10;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #uxp-loading-overlay.is-hidden {
+      display: none;
+    }
+
+    .uxp-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid #2b2f36;
+      background-color: #1a1c1f;
+      margin-bottom: 14px;
+    }
+
+    .uxp-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #f59e0b;
+    }
+
+    .uxp-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: #f3f4f6;
+      margin: 0 0 6px 0;
+    }
+
+    .uxp-status {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: #8f96a3;
+      margin: 0;
+    }
+
+    .uxp-status.is-error {
+      color: #ef4444;
+    }
+  </style>
+</head>
+<body>
+  <div class="uxp-shell">
+    <webview
+      id="darkroom-webview"
+      src="webview/index.html"
+      uxpAllowInspector="true"
+      width="100%"
+      height="100%"
+    ></webview>
+
+    <div id="uxp-loading-overlay">
+      <div class="uxp-badge">
+        <div class="uxp-dot"></div>
+      </div>
+      <p class="uxp-title">HALIDE DARKROOM</p>
+      <p id="uxp-loading-status" class="uxp-status">正在启动 Halide Darkroom...</p>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+</body>
+</html>
