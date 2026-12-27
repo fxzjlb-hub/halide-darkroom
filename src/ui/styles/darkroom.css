@@ -545,11 +545,27 @@ body {
   color: var(--text-muted);
 }
 
+.dk-canister-carousel {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.dk-canister-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .dk-canister-scroll {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  overflow-y: hidden;
+  padding: 2px 1px 4px;
+  scroll-behavior: smooth;
   scrollbar-width: thin;
 }
 
@@ -557,14 +573,69 @@ body {
   height: 4px;
 }
 .dk-canister-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 2px;
+}
+
+.dk-canister-fade {
+  position: absolute;
+  top: 0;
+  bottom: 4px;
+  width: 28px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.dk-canister-fade.visible {
+  opacity: 1;
+}
+
+.dk-canister-fade.left {
+  left: 0;
+  background: linear-gradient(90deg, #101113 0%, rgba(16, 17, 19, 0) 100%);
+}
+
+.dk-canister-fade.right {
+  right: 0;
+  background: linear-gradient(270deg, #101113 0%, rgba(16, 17, 19, 0) 100%);
+}
+
+.dk-canister-nav {
+  flex: 0 0 22px;
+  width: 22px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 4px;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease, opacity 140ms ease;
+}
+
+.dk-canister-nav:hover:not(:disabled) {
+  background: var(--bg-elevated);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: var(--led-amber);
+}
+
+.dk-canister-nav:disabled {
+  opacity: 0.25;
+  cursor: default;
 }
 
 .dk-canister-card {
   position: relative;
-  flex: 1 0 132px;
-  min-width: 126px;
+  flex: 0 0 138px;
+  min-width: 132px;
   display: flex;
   flex-direction: column;
   background: linear-gradient(180deg, #1b1d21 0%, #141619 100%);

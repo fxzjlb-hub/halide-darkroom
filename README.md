@@ -1,10 +1,10 @@
 # Halide Darkroom
 
-Adobe Photoshop（`24.4+`，Windows / macOS）胶片暗房插件，提供 5 款预设胶卷风格（Sunburst 200、Silky 400、Tungsten 800T、Street 400 BW、Urban Neg 400）、曝光标尺、光晕/柔光/暗角/颗粒精细控制与原图对比，支持直接覆盖当前选中像素图层并保存参数快照。
+Adobe Photoshop（`24.4+`，Windows / macOS）胶片暗房插件，内置 **12 款预设胶卷风格**（Sunburst 200、Silky 400、Pastel 160、Vivid 100、Emerald 400、Urban Neg 400、Cinema 250D、Tungsten 800T、Velvet 50、Chrome 100、Street 400 BW、Silver 100 BW）、横向暗盒滑动选择器、曝光标尺、光晕/柔光/暗角/颗粒精细控制与原图对比，支持直接覆盖当前选中像素图层并保存参数快照。
 
 ## 直接安装（普通用户）
 
-1. 前往本仓库 **Releases** 页面下载 `Halide-Darkroom-v1.0.0-Installer.zip` 并解压。
+1. 前往本仓库 **Releases** 页面下载 `Halide-Darkroom-v1.1.0-Installer.zip` 并解压。
 2. 无需安装 Creative Cloud Desktop 或开发者工具，直接双击安装：
    - **Windows**：双击 `双击我安装.bat`
    - **macOS**：双击 `双击我安装.command`

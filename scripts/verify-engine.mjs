@@ -394,6 +394,7 @@ async function main() {
       return results;
     });
 
+    assert(check2.length === 12, `Expected 12 film stocks, found ${check2.length}`);
     for (const r of check2) {
       console.log(
         `  [${r.stockId}] tiles=${r.tileCount} maxAbsDiff=${r.maxAbsDiff} meanAbsDiff=${fmt(r.meanAbsDiff, 5)} seamMax=${r.seamBoundaryMaxDiff} seamMean=${fmt(r.seamBoundaryMeanDiff, 5)} interiorMean=${fmt(r.interiorMeanDiff, 5)} | G=[${r.minG},${r.maxG}] mean=${fmt(r.meanG, 1)} distinct=${r.sampledDistinctG}`,
@@ -409,7 +410,7 @@ async function main() {
         r,
       );
     }
-    console.log('[PASS] Check 2: All 5 film stocks tile seamlessly (maxAbsDiff <= 1)');
+    console.log('[PASS] Check 2: All 12 film stocks tile seamlessly (maxAbsDiff <= 1)');
     await glErrAfter('Check 2');
 
     console.log('\n=== CHECK 3: Physical Halation Red-Channel Bleed & Monochrome Purity ===');
@@ -541,7 +542,31 @@ async function main() {
         b: ringDefault.b - bgDefault.b,
       };
 
-      // Street 400 BW monochrome check across full test image with colors
+      // Also test Cinema 250D pure red-orange halation
+      const cinemaHaloBuf = lab.renderFullFrameToBuffer(
+        source,
+        {
+          stockId: 'cinema-250d',
+          halationEnabled: true,
+          bloomScale: 0,
+          grainIntensityScale: 0,
+          vignetteScale: 0,
+          mtfSoftnessScale: 0,
+          inputColorSpace: 'srgb',
+          outputColorSpace: 'srgb',
+        },
+        16,
+        65535,
+      );
+      const ringCinema = sampleRing(cinemaHaloBuf, 12, 28, 65535);
+      const bgCinema = sampleBackground(cinemaHaloBuf, 65535);
+      const deltaCinema = {
+        r: ringCinema.r - bgCinema.r,
+        g: ringCinema.g - bgCinema.g,
+        b: ringCinema.b - bgCinema.b,
+      };
+
+      // Street 400 BW & Silver 100 BW monochrome check across full test image with colors
       const colorW = 256;
       const colorH = 256;
       const colorData = new Uint8Array(colorW * colorH * 4);
@@ -554,51 +579,90 @@ async function main() {
           colorData[idx + 3] = 255;
         }
       }
-      const bwOut = lab.renderFullFrameToBuffer(
-        {
-          width: colorW,
-          height: colorH,
-          bitDepth: 8,
-          sampleMax: 255,
-          colorSpace: 'srgb',
-          channels: 4,
-          data: colorData,
-        },
-        {
-          stockId: 'street-400-bw',
-          inputColorSpace: 'srgb',
-          outputColorSpace: 'srgb',
-        },
-        8,
-        255,
-      );
-      let maxRG = 0;
-      let maxGB = 0;
-      let bwMin = 255;
-      let bwMax = 0;
-      const bwDistinct = new Set();
-      for (let i = 0; i < bwOut.length; i += 4) {
-        const r = bwOut[i + 0];
-        const g = bwOut[i + 1];
-        const b = bwOut[i + 2];
-        const rg = Math.abs(r - g);
-        const gb = Math.abs(g - b);
-        if (rg > maxRG) maxRG = rg;
-        if (gb > maxGB) maxGB = gb;
-        if (g < bwMin) bwMin = g;
-        if (g > bwMax) bwMax = g;
-        bwDistinct.add(g);
-      }
+      const colorSource = {
+        width: colorW,
+        height: colorH,
+        bitDepth: 8,
+        sampleMax: 255,
+        colorSpace: 'srgb',
+        channels: 4,
+        data: colorData,
+      };
+      const measureBw = (stockId) => {
+        const out = lab.renderFullFrameToBuffer(
+          colorSource,
+          { stockId, inputColorSpace: 'srgb', outputColorSpace: 'srgb' },
+          8,
+          255,
+        );
+        let maxRG = 0;
+        let maxGB = 0;
+        let bwMin = 255;
+        let bwMax = 0;
+        const bwDistinct = new Set();
+        for (let i = 0; i < out.length; i += 4) {
+          const r = out[i + 0];
+          const g = out[i + 1];
+          const b = out[i + 2];
+          const rg = Math.abs(r - g);
+          const gb = Math.abs(g - b);
+          if (rg > maxRG) maxRG = rg;
+          if (gb > maxGB) maxGB = gb;
+          if (g < bwMin) bwMin = g;
+          if (g > bwMax) bwMax = g;
+          bwDistinct.add(g);
+        }
+        return { stockId, maxRG, maxGB, minG: bwMin, maxG: bwMax, distinctG: bwDistinct.size };
+      };
+
+      const bwStreet = measureBw('street-400-bw');
+      const bwSilver = measureBw('silver-100-bw');
+
+      // Saturation distinction check: Velvet 50 (rich slide) vs Pastel 160 (airy pastel)
+      const measureMeanSat = (stockId) => {
+        const out = lab.renderFullFrameToBuffer(
+          colorSource,
+          {
+            stockId,
+            grainIntensityScale: 0,
+            vignetteScale: 0,
+            mtfSoftnessScale: 0,
+            halationEnabled: false,
+            bloomScale: 0,
+            inputColorSpace: 'srgb',
+            outputColorSpace: 'srgb',
+          },
+          8,
+          255,
+        );
+        let satSum = 0;
+        const n = colorW * colorH;
+        for (let i = 0; i < out.length; i += 4) {
+          const r = out[i + 0];
+          const g = out[i + 1];
+          const b = out[i + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          satSum += maxC > 0 ? (maxC - minC) / maxC : 0;
+        }
+        return satSum / n;
+      };
+      const velvetSat = measureMeanSat('velvet-50');
+      const pastelSat = measureMeanSat('pastel-160');
 
       return {
         pure: { ring: ringPure, bg: bgPure, delta: deltaPure },
         defaultTungsten: { ring: ringDefault, bg: bgDefault, delta: deltaDefault },
-        bwMonochrome: { maxRG, maxGB, minG: bwMin, maxG: bwMax, distinctG: bwDistinct.size },
+        cinema250d: { ring: ringCinema, bg: bgCinema, delta: deltaCinema },
+        bwMonochrome: bwStreet,
+        silverBw: bwSilver,
+        satDistinction: { velvetSat, pastelSat },
       };
     });
 
     const pDelta = check3.pure.delta;
     const dDelta = check3.defaultTungsten.delta;
+    const cDelta = check3.cinema250d.delta;
     console.log(
       `  [tungsten-800t pure halo]    bg=(${fmt(check3.pure.bg.r)}, ${fmt(check3.pure.bg.g)}, ${fmt(check3.pure.bg.b)}) delta=(${fmt(pDelta.r)}, ${fmt(pDelta.g)}, ${fmt(pDelta.b)}) R/G=${fmt(pDelta.r / Math.max(1e-6, pDelta.g), 2)} R/B=${fmt(pDelta.r / Math.max(1e-6, pDelta.b), 2)}`,
     );
@@ -606,7 +670,37 @@ async function main() {
       `  [tungsten-800t default halo] bg=(${fmt(check3.defaultTungsten.bg.r)}, ${fmt(check3.defaultTungsten.bg.g)}, ${fmt(check3.defaultTungsten.bg.b)}) delta=(${fmt(dDelta.r)}, ${fmt(dDelta.g)}, ${fmt(dDelta.b)}) R/G=${fmt(dDelta.r / Math.max(1e-6, dDelta.g), 2)} R/B=${fmt(dDelta.r / Math.max(1e-6, dDelta.b), 2)}`,
     );
     console.log(
+      `  [cinema-250d pure halo]      bg=(${fmt(check3.cinema250d.bg.r)}, ${fmt(check3.cinema250d.bg.g)}, ${fmt(check3.cinema250d.bg.b)}) delta=(${fmt(cDelta.r)}, ${fmt(cDelta.g)}, ${fmt(cDelta.b)}) R/G=${fmt(cDelta.r / Math.max(1e-6, cDelta.g), 2)} R/B=${fmt(cDelta.r / Math.max(1e-6, cDelta.b), 2)}`,
+    );
+    console.log(
       `  [street-400-bw monochrome]   max|R-G|=${check3.bwMonochrome.maxRG} max|G-B|=${check3.bwMonochrome.maxGB} G=[${check3.bwMonochrome.minG},${check3.bwMonochrome.maxG}] distinct=${check3.bwMonochrome.distinctG}`,
+    );
+    console.log(
+      `  [silver-100-bw monochrome]   max|R-G|=${check3.silverBw.maxRG} max|G-B|=${check3.silverBw.maxGB} G=[${check3.silverBw.minG},${check3.silverBw.maxG}] distinct=${check3.silverBw.distinctG}`,
+    );
+    console.log(
+      `  [velvet-50 vs pastel-160]    meanSat velvet=${fmt(check3.satDistinction.velvetSat, 3)} vs pastel=${fmt(check3.satDistinction.pastelSat, 3)}`,
+    );
+
+    assert(cDelta.r > 0.03, `Cinema 250D pure halation R signal too weak: ${cDelta.r}`);
+    assert(
+      cDelta.r > cDelta.g * 2.0,
+      `Cinema 250D pure halation must show red-orange bias (R > G * 2.0, got R=${cDelta.r}, G=${cDelta.g})`,
+      check3.cinema250d,
+    );
+    assert(
+      check3.silverBw.maxG > 180 && check3.silverBw.minG < 80 && check3.silverBw.distinctG > 64,
+      `Silver 100 BW buffer looks empty/collapsed`,
+      check3.silverBw,
+    );
+    assert(
+      check3.silverBw.maxRG <= 1 && check3.silverBw.maxGB <= 1,
+      `Silver 100 BW must be monochrome (|R-G|<=1 && |G-B|<=1), got maxRG=${check3.silverBw.maxRG}, maxGB=${check3.silverBw.maxGB}`,
+    );
+    assert(
+      check3.satDistinction.velvetSat > check3.satDistinction.pastelSat + 0.12,
+      `Velvet 50 must be significantly more saturated than Pastel 160`,
+      check3.satDistinction,
     );
 
     assert(pDelta.r > 0.05, `Tungsten 800T pure halation R signal too weak: ${pDelta.r}`);

@@ -17,9 +17,16 @@ export const FILM_FORMAT_SHORT_EDGE_MM: Readonly<Record<FilmFormat, number>> = {
 export type FilmStockId =
   | 'sunburst-200'
   | 'silky-400'
+  | 'pastel-160'
+  | 'vivid-100'
+  | 'emerald-400'
+  | 'urban-neg-400'
+  | 'cinema-250d'
   | 'tungsten-800t'
+  | 'velvet-50'
+  | 'chrome-100'
   | 'street-400-bw'
-  | 'urban-neg-400';
+  | 'silver-100-bw';
 
 export type BitDepth = 8 | 16;
 

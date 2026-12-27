@@ -6,34 +6,66 @@ import {
   type ResolvedRenderParams,
   type Vec3,
 } from '../shared/types';
+import { CHROME_100 } from './chrome100';
+import { CINEMA_250D } from './cinema250d';
+import { EMERALD_400 } from './emerald400';
+import { PASTEL_160 } from './pastel160';
 import { SILKY_400 } from './silky400';
+import { SILVER_100_BW } from './silver100bw';
 import { STREET_400_BW } from './street400bw';
 import { SUNBURST_200 } from './sunburst200';
 import { TUNGSTEN_800T } from './tungsten800t';
 import { URBAN_NEG_400 } from './urbanNeg400';
+import { VELVET_50 } from './velvet50';
+import { VIVID_100 } from './vivid100';
 
 export {
   SUNBURST_200,
   SILKY_400,
-  TUNGSTEN_800T,
-  STREET_400_BW,
+  PASTEL_160,
+  VIVID_100,
+  EMERALD_400,
   URBAN_NEG_400,
+  CINEMA_250D,
+  TUNGSTEN_800T,
+  VELVET_50,
+  CHROME_100,
+  STREET_400_BW,
+  SILVER_100_BW,
 };
 
 export const FILM_STOCKS: Readonly<Record<FilmStockId, FilmStock>> = {
   'sunburst-200': SUNBURST_200,
   'silky-400': SILKY_400,
-  'tungsten-800t': TUNGSTEN_800T,
-  'street-400-bw': STREET_400_BW,
+  'pastel-160': PASTEL_160,
+  'vivid-100': VIVID_100,
+  'emerald-400': EMERALD_400,
   'urban-neg-400': URBAN_NEG_400,
+  'cinema-250d': CINEMA_250D,
+  'tungsten-800t': TUNGSTEN_800T,
+  'velvet-50': VELVET_50,
+  'chrome-100': CHROME_100,
+  'street-400-bw': STREET_400_BW,
+  'silver-100-bw': SILVER_100_BW,
 };
 
+/**
+ * Ordered catalog of all 12 film stocks grouped by photographic character:
+ * Daylight Negatives -> Cinema -> Slide/Chrome -> Black & White.
+ */
 export const FILM_STOCK_LIST: readonly FilmStock[] = [
   SUNBURST_200,
   SILKY_400,
-  TUNGSTEN_800T,
-  STREET_400_BW,
+  PASTEL_160,
+  VIVID_100,
+  EMERALD_400,
   URBAN_NEG_400,
+  CINEMA_250D,
+  TUNGSTEN_800T,
+  VELVET_50,
+  CHROME_100,
+  STREET_400_BW,
+  SILVER_100_BW,
 ];
 
 export const DEFAULT_STOCK_ID: FilmStockId = 'tungsten-800t';
