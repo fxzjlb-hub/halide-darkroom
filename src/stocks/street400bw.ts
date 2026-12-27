@@ -11,6 +11,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const STREET_400_BW: FilmStock = {
   id: 'street-400-bw',
+  category: 'bw',
   name: 'Street 400 BW',
   subtitle: '经典硬朗黑白 · Tri-X 400',
   iso: 400,

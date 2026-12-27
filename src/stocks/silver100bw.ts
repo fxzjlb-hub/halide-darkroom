@@ -10,6 +10,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const SILVER_100_BW: FilmStock = {
   id: 'silver-100-bw',
+  category: 'bw',
   name: 'Silver 100 BW',
   subtitle: '细腻长灰阶黑白 · Delta 100',
   iso: 100,

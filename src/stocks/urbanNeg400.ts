@@ -11,6 +11,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const URBAN_NEG_400: FilmStock = {
   id: 'urban-neg-400',
+  category: 'color-neg',
   name: 'Urban Neg 400',
   subtitle: '现代街头高反差 · Classic Neg',
   iso: 400,

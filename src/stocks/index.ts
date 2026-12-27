@@ -2,18 +2,25 @@ import {
   FILM_FORMAT_SHORT_EDGE_MM,
   type DarkroomParams,
   type FilmStock,
+  type FilmStockCategory,
   type FilmStockId,
   type ResolvedRenderParams,
   type Vec3,
 } from '../shared/types';
+import { AMBERMAX_400 } from './ambermax400';
+import { BREEZE_200 } from './breeze200';
 import { CHROME_100 } from './chrome100';
 import { CINEMA_250D } from './cinema250d';
 import { EMERALD_400 } from './emerald400';
+import { MONO_400_BW } from './mono400bw';
 import { PASTEL_160 } from './pastel160';
+import { RETRO_200 } from './retro200';
 import { SILKY_400 } from './silky400';
+import { SILKY_800 } from './silky800';
 import { SILVER_100_BW } from './silver100bw';
 import { STREET_400_BW } from './street400bw';
 import { SUNBURST_200 } from './sunburst200';
+import { TRUECHROME_100F } from './truechrome100f';
 import { TUNGSTEN_800T } from './tungsten800t';
 import { URBAN_NEG_400 } from './urbanNeg400';
 import { VELVET_50 } from './velvet50';
@@ -22,6 +29,10 @@ import { VIVID_100 } from './vivid100';
 export {
   SUNBURST_200,
   SILKY_400,
+  SILKY_800,
+  AMBERMAX_400,
+  RETRO_200,
+  BREEZE_200,
   PASTEL_160,
   VIVID_100,
   EMERALD_400,
@@ -30,13 +41,31 @@ export {
   TUNGSTEN_800T,
   VELVET_50,
   CHROME_100,
+  TRUECHROME_100F,
   STREET_400_BW,
+  MONO_400_BW,
   SILVER_100_BW,
 };
+
+export interface FilmStockCategoryMeta {
+  id: FilmStockCategory;
+  label: string;
+}
+
+export const FILM_STOCK_CATEGORIES: readonly FilmStockCategoryMeta[] = [
+  { id: 'color-neg', label: '彩负' },
+  { id: 'cinema', label: '电影' },
+  { id: 'slide', label: '反转' },
+  { id: 'bw', label: '黑白' },
+];
 
 export const FILM_STOCKS: Readonly<Record<FilmStockId, FilmStock>> = {
   'sunburst-200': SUNBURST_200,
   'silky-400': SILKY_400,
+  'silky-800': SILKY_800,
+  'ambermax-400': AMBERMAX_400,
+  'retro-200': RETRO_200,
+  'breeze-200': BREEZE_200,
   'pastel-160': PASTEL_160,
   'vivid-100': VIVID_100,
   'emerald-400': EMERALD_400,
@@ -45,17 +74,23 @@ export const FILM_STOCKS: Readonly<Record<FilmStockId, FilmStock>> = {
   'tungsten-800t': TUNGSTEN_800T,
   'velvet-50': VELVET_50,
   'chrome-100': CHROME_100,
+  'truechrome-100f': TRUECHROME_100F,
   'street-400-bw': STREET_400_BW,
+  'mono-400-bw': MONO_400_BW,
   'silver-100-bw': SILVER_100_BW,
 };
 
 /**
- * Ordered catalog of all 12 film stocks grouped by photographic character:
- * Daylight Negatives -> Cinema -> Slide/Chrome -> Black & White.
+ * Ordered catalog of all 18 film stocks grouped by photographic family:
+ * Color Negative (10) -> Cinema (2) -> Slide (3) -> Black & White (3).
  */
 export const FILM_STOCK_LIST: readonly FilmStock[] = [
   SUNBURST_200,
   SILKY_400,
+  SILKY_800,
+  AMBERMAX_400,
+  RETRO_200,
+  BREEZE_200,
   PASTEL_160,
   VIVID_100,
   EMERALD_400,
@@ -64,7 +99,9 @@ export const FILM_STOCK_LIST: readonly FilmStock[] = [
   TUNGSTEN_800T,
   VELVET_50,
   CHROME_100,
+  TRUECHROME_100F,
   STREET_400_BW,
+  MONO_400_BW,
   SILVER_100_BW,
 ];
 

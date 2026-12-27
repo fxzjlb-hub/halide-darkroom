@@ -11,6 +11,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const SUNBURST_200: FilmStock = {
   id: 'sunburst-200',
+  category: 'color-neg',
   name: 'Sunburst 200',
   subtitle: '温暖日光街拍 · Gold 200',
   iso: 200,

@@ -10,6 +10,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const VIVID_100: FilmStock = {
   id: 'vivid-100',
+  category: 'color-neg',
   name: 'Vivid 100',
   subtitle: '饱满微粒彩负 · Ektar 100',
   iso: 100,

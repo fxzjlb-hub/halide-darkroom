@@ -10,6 +10,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const VELVET_50: FilmStock = {
   id: 'velvet-50',
+  category: 'slide',
   name: 'Velvet 50',
   subtitle: '浓郁风光反转 · Velvia 50',
   iso: 50,

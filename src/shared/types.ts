@@ -14,9 +14,15 @@ export const FILM_FORMAT_SHORT_EDGE_MM: Readonly<Record<FilmFormat, number>> = {
   '120': 56,
 };
 
+export type FilmStockCategory = 'color-neg' | 'cinema' | 'slide' | 'bw';
+
 export type FilmStockId =
   | 'sunburst-200'
   | 'silky-400'
+  | 'silky-800'
+  | 'ambermax-400'
+  | 'retro-200'
+  | 'breeze-200'
   | 'pastel-160'
   | 'vivid-100'
   | 'emerald-400'
@@ -25,7 +31,9 @@ export type FilmStockId =
   | 'tungsten-800t'
   | 'velvet-50'
   | 'chrome-100'
+  | 'truechrome-100f'
   | 'street-400-bw'
+  | 'mono-400-bw'
   | 'silver-100-bw';
 
 export type BitDepth = 8 | 16;
@@ -115,6 +123,7 @@ export interface OpticsStockParams {
 
 export interface FilmStock {
   id: FilmStockId;
+  category: FilmStockCategory;
   name: string;
   subtitle: string;
   iso: number;

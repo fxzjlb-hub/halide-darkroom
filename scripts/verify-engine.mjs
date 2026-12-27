@@ -247,6 +247,56 @@ async function main() {
       uiAudit.jargonHits,
     );
 
+    // Screenshot 3: Silky 800 (Portra 800) with category filter pills & 18-stock carousel
+    const screenshot3Path = path.join(SCREENSHOT_DIR, 'lab-silky-800.png');
+    await page.evaluate(() => {
+      window.__HALIDE_LAB__.setAllDrawerSectionsOpen(false);
+      window.__HALIDE_LAB__.setSplitScreen(false, 0.5);
+      window.__HALIDE_LAB__.setStock('silky-800');
+      window.__HALIDE_LAB__.renderNow();
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: screenshot3Path, fullPage: false });
+    console.log(`[screenshot] Saved ${screenshot3Path}`);
+
+    // Interactive category filter pill verification
+    const filterCounts = await page.evaluate(() => {
+      const clickPill = (label) => {
+        const btns = Array.from(document.querySelectorAll('.dk-canister-strip button'));
+        const pill = btns.find((b) => (b.textContent || '').trim() === label || (b.textContent || '').trim().startsWith(label));
+        if (!pill) return -1;
+        pill.click();
+        const visibleCards = Array.from(document.querySelectorAll('.dk-canister-card')).filter(
+          (el) => el.style.display !== 'none' && getComputedStyle(el).display !== 'none',
+        );
+        return visibleCards.length;
+      };
+      const counts = {
+        all: clickPill('全部'),
+        colorNeg: clickPill('彩负'),
+        cinema: clickPill('电影'),
+        slide: clickPill('反转'),
+        bw: clickPill('黑白'),
+      };
+      // Selecting a hidden stock (silky-800 while on '黑白') must auto-restore '全部'
+      window.__HALIDE_LAB__.setStock('silky-800');
+      const afterHiddenSelect = Array.from(document.querySelectorAll('.dk-canister-card')).filter(
+        (el) => el.style.display !== 'none' && getComputedStyle(el).display !== 'none',
+      ).length;
+      const selectedAfter = Array.from(document.querySelectorAll('.dk-canister-card.selected')).map((el) =>
+        el.getAttribute('data-stock-id'),
+      );
+      return { counts, afterHiddenSelect, selectedAfter };
+    });
+    console.log(`[filter] ${JSON.stringify(filterCounts)}`);
+    assert(filterCounts.counts.all === 18, `Filter 全部 must show 18 stocks, got ${filterCounts.counts.all}`);
+    assert(filterCounts.counts.colorNeg === 10, `Filter 彩负 must show 10 stocks, got ${filterCounts.counts.colorNeg}`);
+    assert(filterCounts.counts.cinema === 2, `Filter 电影 must show 2 stocks, got ${filterCounts.counts.cinema}`);
+    assert(filterCounts.counts.slide === 3, `Filter 反转 must show 3 stocks, got ${filterCounts.counts.slide}`);
+    assert(filterCounts.counts.bw === 3, `Filter 黑白 must show 3 stocks, got ${filterCounts.counts.bw}`);
+    assert(filterCounts.afterHiddenSelect === 18, `Selecting hidden stock must auto-switch filter to 全部 (18), got ${filterCounts.afterHiddenSelect}`);
+    assert(filterCounts.selectedAfter.includes('silky-800'), `silky-800 must be selected after auto-restore`);
+
     // Restore clean defaults before quantitative tests
     await page.evaluate(() => {
       window.__HALIDE_LAB__.setAllDrawerSectionsOpen(false);
@@ -394,7 +444,7 @@ async function main() {
       return results;
     });
 
-    assert(check2.length === 12, `Expected 12 film stocks, found ${check2.length}`);
+    assert(check2.length === 18, `Expected 18 film stocks, found ${check2.length}`);
     for (const r of check2) {
       console.log(
         `  [${r.stockId}] tiles=${r.tileCount} maxAbsDiff=${r.maxAbsDiff} meanAbsDiff=${fmt(r.meanAbsDiff, 5)} seamMax=${r.seamBoundaryMaxDiff} seamMean=${fmt(r.seamBoundaryMeanDiff, 5)} interiorMean=${fmt(r.interiorMeanDiff, 5)} | G=[${r.minG},${r.maxG}] mean=${fmt(r.meanG, 1)} distinct=${r.sampledDistinctG}`,
@@ -410,7 +460,7 @@ async function main() {
         r,
       );
     }
-    console.log('[PASS] Check 2: All 12 film stocks tile seamlessly (maxAbsDiff <= 1)');
+    console.log('[PASS] Check 2: All 18 film stocks tile seamlessly (maxAbsDiff <= 1)');
     await glErrAfter('Check 2');
 
     console.log('\n=== CHECK 3: Physical Halation Red-Channel Bleed & Monochrome Purity ===');
@@ -617,6 +667,7 @@ async function main() {
 
       const bwStreet = measureBw('street-400-bw');
       const bwSilver = measureBw('silver-100-bw');
+      const bwMono = measureBw('mono-400-bw');
 
       // Saturation distinction check: Velvet 50 (rich slide) vs Pastel 160 (airy pastel)
       const measureMeanSat = (stockId) => {
@@ -656,6 +707,7 @@ async function main() {
         cinema250d: { ring: ringCinema, bg: bgCinema, delta: deltaCinema },
         bwMonochrome: bwStreet,
         silverBw: bwSilver,
+        monoBw: bwMono,
         satDistinction: { velvetSat, pastelSat },
       };
     });
@@ -679,6 +731,9 @@ async function main() {
       `  [silver-100-bw monochrome]   max|R-G|=${check3.silverBw.maxRG} max|G-B|=${check3.silverBw.maxGB} G=[${check3.silverBw.minG},${check3.silverBw.maxG}] distinct=${check3.silverBw.distinctG}`,
     );
     console.log(
+      `  [mono-400-bw monochrome]     max|R-G|=${check3.monoBw.maxRG} max|G-B|=${check3.monoBw.maxGB} G=[${check3.monoBw.minG},${check3.monoBw.maxG}] distinct=${check3.monoBw.distinctG}`,
+    );
+    console.log(
       `  [velvet-50 vs pastel-160]    meanSat velvet=${fmt(check3.satDistinction.velvetSat, 3)} vs pastel=${fmt(check3.satDistinction.pastelSat, 3)}`,
     );
 
@@ -696,6 +751,15 @@ async function main() {
     assert(
       check3.silverBw.maxRG <= 1 && check3.silverBw.maxGB <= 1,
       `Silver 100 BW must be monochrome (|R-G|<=1 && |G-B|<=1), got maxRG=${check3.silverBw.maxRG}, maxGB=${check3.silverBw.maxGB}`,
+    );
+    assert(
+      check3.monoBw.maxG > 180 && check3.monoBw.minG < 80 && check3.monoBw.distinctG > 64,
+      `Mono 400 BW buffer looks empty/collapsed`,
+      check3.monoBw,
+    );
+    assert(
+      check3.monoBw.maxRG <= 1 && check3.monoBw.maxGB <= 1,
+      `Mono 400 BW must be monochrome (|R-G|<=1 && |G-B|<=1), got maxRG=${check3.monoBw.maxRG}, maxGB=${check3.monoBw.maxGB}`,
     );
     assert(
       check3.satDistinction.velvetSat > check3.satDistinction.pastelSat + 0.12,
@@ -983,6 +1047,7 @@ async function main() {
     console.log('\n[ALL PASS] Halide Darkroom verification suite succeeded.');
     console.log(`Screenshot: ${screenshot1Path} | Default Darkroom Lab with Tungsten 800T`);
     console.log(`Screenshot: ${screenshot2Path} | Expanded drawer split-screen Sunburst 200`);
+    console.log(`Screenshot: ${screenshot3Path} | 18-stock category pills with Silky 800`);
   } finally {
     if (browser) {
       await browser.close();

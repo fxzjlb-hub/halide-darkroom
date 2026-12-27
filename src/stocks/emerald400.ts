@@ -10,6 +10,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const EMERALD_400: FilmStock = {
   id: 'emerald-400',
+  category: 'color-neg',
   name: 'Emerald 400',
   subtitle: '清新日系绿调 · Superia 400',
   iso: 400,

@@ -10,6 +10,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const CHROME_100: FilmStock = {
   id: 'chrome-100',
+  category: 'slide',
   name: 'Chrome 100',
   subtitle: '纪实厚重反转 · Chrome 100',
   iso: 100,

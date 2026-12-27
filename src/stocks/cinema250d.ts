@@ -11,6 +11,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const CINEMA_250D: FilmStock = {
   id: 'cinema-250d',
+  category: 'cinema',
   name: 'Cinema 250D',
   subtitle: '日光电影负片 · 250D',
   iso: 250,

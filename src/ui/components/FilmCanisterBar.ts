@@ -1,4 +1,14 @@
-import type { FilmStock, FilmStockId } from '../../shared/types';
+import type { FilmStock, FilmStockCategory, FilmStockId } from '../../shared/types';
+
+export type FilmCategoryFilter = 'all' | FilmStockCategory;
+
+const CATEGORY_TABS: readonly { id: FilmCategoryFilter; label: string }[] = [
+  { id: 'all', label: '全部' },
+  { id: 'color-neg', label: '彩负' },
+  { id: 'cinema', label: '电影' },
+  { id: 'slide', label: '反转' },
+  { id: 'bw', label: '黑白' },
+];
 
 export interface FilmCanisterBarOptions {
   stocks: readonly FilmStock[];
@@ -7,15 +17,17 @@ export interface FilmCanisterBarOptions {
 }
 
 /**
- * Horizontal film canister selector bar with smooth wheel-to-horizontal scrolling,
- * subtle left/right navigation arrows & edge fades, and keyboard arrow support
- * so browsing 12+ film presets feels effortless in both wide Lab and narrow PS docks.
+ * Horizontal film canister selector bar with category filter pills
+ * (`全部 / 彩负 / 电影 / 反转 / 黑白`), wheel-to-horizontal scrolling, subtle
+ * left/right navigation arrows & edge fades, and keyboard arrow navigation.
  */
 export class FilmCanisterBar {
   readonly element: HTMLElement;
   private readonly stocks: readonly FilmStock[];
   private readonly cards = new Map<FilmStockId, HTMLButtonElement>();
   private readonly stocksById = new Map<FilmStockId, FilmStock>();
+  private readonly filterButtons = new Map<FilmCategoryFilter, HTMLButtonElement>();
+  private readonly kickerEl: HTMLElement;
   private readonly activeLabelEl: HTMLElement;
   private readonly scroller: HTMLDivElement;
   private readonly prevBtn: HTMLButtonElement;
@@ -25,6 +37,7 @@ export class FilmCanisterBar {
   private readonly onSelect: (stockId: FilmStockId) => void;
   private readonly resizeObserver: ResizeObserver | null = null;
   private selectedId: FilmStockId;
+  private activeCategory: FilmCategoryFilter = 'all';
 
   constructor(options: FilmCanisterBarOptions) {
     this.stocks = options.stocks;
@@ -38,15 +51,43 @@ export class FilmCanisterBar {
     const header = document.createElement('div');
     header.className = 'dk-canister-header';
 
-    const kicker = document.createElement('span');
-    kicker.className = 'dk-section-kicker';
-    kicker.textContent = `FILM · 胶卷 (${options.stocks.length})`;
+    const headerLeft = document.createElement('div');
+    headerLeft.className = 'dk-canister-header-left';
+
+    this.kickerEl = document.createElement('span');
+    this.kickerEl.className = 'dk-section-kicker';
+    this.kickerEl.textContent = `FILM · 胶卷 (${options.stocks.length})`;
+
+    const filterGroup = document.createElement('div');
+    filterGroup.className = 'dk-canister-filters';
+    filterGroup.setAttribute('role', 'tablist');
+    filterGroup.setAttribute('aria-label', '胶卷分类筛选');
+
+    for (const tab of CATEGORY_TABS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dk-filter-pill';
+      btn.dataset.category = tab.id;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', tab.id === 'all' ? 'true' : 'false');
+      const count =
+        tab.id === 'all'
+          ? options.stocks.length
+          : options.stocks.filter((s) => s.category === tab.id).length;
+      btn.textContent = tab.label;
+      btn.title = `${tab.label} (${count})`;
+      btn.addEventListener('click', () => this.setCategory(tab.id));
+      this.filterButtons.set(tab.id, btn);
+      filterGroup.appendChild(btn);
+    }
+
+    headerLeft.append(this.kickerEl, filterGroup);
 
     this.activeLabelEl = document.createElement('span');
     this.activeLabelEl.className = 'dk-section-kicker';
     this.activeLabelEl.style.color = 'var(--led-amber)';
 
-    header.append(kicker, this.activeLabelEl);
+    header.append(headerLeft, this.activeLabelEl);
 
     const carousel = document.createElement('div');
     carousel.className = 'dk-canister-carousel';
@@ -97,6 +138,7 @@ export class FilmCanisterBar {
     this.element.append(header, carousel);
 
     this.bindScrollAndKeyboard();
+    this.applyCategoryFilter('all', false);
     this.setSelected(options.selectedId);
 
     if (typeof ResizeObserver !== 'undefined') {
@@ -106,8 +148,27 @@ export class FilmCanisterBar {
     requestAnimationFrame(() => this.updateScrollHints());
   }
 
+  getCategory(): FilmCategoryFilter {
+    return this.activeCategory;
+  }
+
+  setCategory(category: FilmCategoryFilter): void {
+    this.applyCategoryFilter(category, true);
+  }
+
   setSelected(stockId: FilmStockId): void {
     this.selectedId = stockId;
+    const activeStock = this.stocksById.get(stockId);
+
+    // If the selected stock is hidden by the active category filter, auto-switch back to `全部`
+    if (
+      activeStock &&
+      this.activeCategory !== 'all' &&
+      activeStock.category !== this.activeCategory
+    ) {
+      this.applyCategoryFilter('all', false);
+    }
+
     for (const [id, card] of this.cards.entries()) {
       const selected = id === stockId;
       card.classList.toggle('selected', selected);
@@ -117,7 +178,6 @@ export class FilmCanisterBar {
         card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
       }
     }
-    const activeStock = this.stocksById.get(stockId);
     if (activeStock) {
       this.activeLabelEl.textContent = `${activeStock.name.toUpperCase()} · ISO ${activeStock.iso}${activeStock.isMonochrome ? ' BW' : ''}`;
     }
@@ -132,11 +192,60 @@ export class FilmCanisterBar {
     this.resizeObserver?.disconnect();
   }
 
+  private getVisibleStocks(): FilmStock[] {
+    if (this.activeCategory === 'all') {
+      return [...this.stocks];
+    }
+    return this.stocks.filter((s) => s.category === this.activeCategory);
+  }
+
+  private applyCategoryFilter(category: FilmCategoryFilter, resetScroll: boolean): void {
+    this.activeCategory = category;
+
+    for (const [id, btn] of this.filterButtons.entries()) {
+      const active = id === category;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    }
+
+    let visibleCount = 0;
+    let firstVisibleCard: HTMLButtonElement | null = null;
+    let selectedVisible = false;
+
+    for (const stock of this.stocks) {
+      const card = this.cards.get(stock.id);
+      if (!card) continue;
+      const visible = category === 'all' || stock.category === category;
+      card.style.display = visible ? '' : 'none';
+      if (visible) {
+        visibleCount++;
+        if (!firstVisibleCard) firstVisibleCard = card;
+        if (stock.id === this.selectedId) selectedVisible = true;
+      }
+    }
+
+    // Keep roving tabIndex reachable even when the selected card is hidden by filter
+    if (!selectedVisible && firstVisibleCard) {
+      for (const card of this.cards.values()) {
+        card.tabIndex = -1;
+      }
+      firstVisibleCard.tabIndex = 0;
+    }
+
+    this.kickerEl.textContent = `FILM · 胶卷 (${visibleCount})`;
+
+    if (resetScroll) {
+      this.scroller.scrollLeft = 0;
+    }
+    requestAnimationFrame(() => this.updateScrollHints());
+  }
+
   private createCard(stock: FilmStock): HTMLButtonElement {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'dk-canister-card';
     card.dataset.stockId = stock.id;
+    card.dataset.category = stock.category;
     card.setAttribute('role', 'radio');
     card.setAttribute('aria-checked', 'false');
     card.tabIndex = -1;
@@ -193,26 +302,27 @@ export class FilmCanisterBar {
       { passive: false },
     );
 
-    // Keyboard navigation across film presets (ArrowLeft / ArrowRight / Home / End)
+    // Keyboard navigation across currently visible film presets
     this.scroller.addEventListener('keydown', (e) => {
-      const idx = this.stocks.findIndex((s) => s.id === this.selectedId);
-      if (idx < 0) return;
+      const visibleStocks = this.getVisibleStocks();
+      if (visibleStocks.length === 0) return;
 
+      const idx = visibleStocks.findIndex((s) => s.id === this.selectedId);
       let nextIdx = idx;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        nextIdx = (idx + 1) % this.stocks.length;
+        nextIdx = idx < 0 ? 0 : (idx + 1) % visibleStocks.length;
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-        nextIdx = (idx - 1 + this.stocks.length) % this.stocks.length;
+        nextIdx = idx < 0 ? visibleStocks.length - 1 : (idx - 1 + visibleStocks.length) % visibleStocks.length;
       } else if (e.key === 'Home') {
         nextIdx = 0;
       } else if (e.key === 'End') {
-        nextIdx = this.stocks.length - 1;
+        nextIdx = visibleStocks.length - 1;
       } else {
         return;
       }
 
       e.preventDefault();
-      const nextStock = this.stocks[nextIdx];
+      const nextStock = visibleStocks[nextIdx];
       this.setSelected(nextStock.id);
       this.cards.get(nextStock.id)?.focus({ preventScroll: true });
       this.onSelect(nextStock.id);

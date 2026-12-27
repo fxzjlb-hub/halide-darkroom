@@ -10,6 +10,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const PASTEL_160: FilmStock = {
   id: 'pastel-160',
+  category: 'color-neg',
   name: 'Pastel 160',
   subtitle: '空气感粉彩 · Pro 400H',
   iso: 160,

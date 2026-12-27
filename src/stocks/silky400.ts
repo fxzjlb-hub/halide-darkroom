@@ -11,6 +11,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const SILKY_400: FilmStock = {
   id: 'silky-400',
+  category: 'color-neg',
   name: 'Silky 400',
   subtitle: '柔和肤色宽容度 · Portra 400',
   iso: 400,

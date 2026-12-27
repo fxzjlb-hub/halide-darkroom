@@ -11,6 +11,7 @@ import type { FilmStock } from '../shared/types';
  */
 export const TUNGSTEN_800T: FilmStock = {
   id: 'tungsten-800t',
+  category: 'cinema',
   name: 'Tungsten 800T',
   subtitle: '3200K 电影夜景 · 800T',
   iso: 800,
