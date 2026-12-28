@@ -8,6 +8,7 @@ import {
   type Vec3,
 } from '../shared/types';
 import { AMBERMAX_400 } from './ambermax400';
+import { AZURE_100VS } from './azure100vs';
 import { BREEZE_200 } from './breeze200';
 import { CHROME_100 } from './chrome100';
 import { CINEMA_250D } from './cinema250d';
@@ -40,6 +41,7 @@ export {
   CINEMA_250D,
   TUNGSTEN_800T,
   VELVET_50,
+  AZURE_100VS,
   CHROME_100,
   TRUECHROME_100F,
   STREET_400_BW,
@@ -73,6 +75,7 @@ export const FILM_STOCKS: Readonly<Record<FilmStockId, FilmStock>> = {
   'cinema-250d': CINEMA_250D,
   'tungsten-800t': TUNGSTEN_800T,
   'velvet-50': VELVET_50,
+  'azure-100vs': AZURE_100VS,
   'chrome-100': CHROME_100,
   'truechrome-100f': TRUECHROME_100F,
   'street-400-bw': STREET_400_BW,
@@ -81,8 +84,8 @@ export const FILM_STOCKS: Readonly<Record<FilmStockId, FilmStock>> = {
 };
 
 /**
- * Ordered catalog of all 18 film stocks grouped by photographic family:
- * Color Negative (10) -> Cinema (2) -> Slide (3) -> Black & White (3).
+ * Ordered catalog of all 19 film stocks grouped by photographic family:
+ * Color Negative (10) -> Cinema (2) -> Slide (4) -> Black & White (3).
  */
 export const FILM_STOCK_LIST: readonly FilmStock[] = [
   SUNBURST_200,
@@ -98,6 +101,7 @@ export const FILM_STOCK_LIST: readonly FilmStock[] = [
   CINEMA_250D,
   TUNGSTEN_800T,
   VELVET_50,
+  AZURE_100VS,
   CHROME_100,
   TRUECHROME_100F,
   STREET_400_BW,
@@ -111,6 +115,9 @@ export const DEFAULT_DARKROOM_PARAMS: Readonly<DarkroomParams> = {
   stockId: DEFAULT_STOCK_ID,
   exposureEv: 0.0,
   pushPull: 0.0,
+  temperature: 0.0,
+  contrast: 0.0,
+  saturation: 0.0,
   shoulderOffset: 0.0,
   shadowDMinOffset: 0.0,
   inputColorSpace: 'srgb',
@@ -125,6 +132,7 @@ export const DEFAULT_DARKROOM_PARAMS: Readonly<DarkroomParams> = {
   grainIntensityScale: 1.0,
   filmFormat: '135',
   grainSeed: 1337,
+  filmBorderEnabled: false,
 };
 
 const DEFAULT_BW_WEIGHTS: Vec3 = [0.2126, 0.7152, 0.0722];
@@ -159,6 +167,9 @@ export function resolveRenderParams(
 ): ResolvedRenderParams {
   const exposureEv = clamp(userParams.exposureEv, -3.0, 3.0);
   const pushPull = clamp(userParams.pushPull, -2.0, 2.0);
+  const temperature = clamp(userParams.temperature ?? 0.0, -1.0, 1.0);
+  const contrast = clamp(userParams.contrast ?? 0.0, -1.0, 1.0);
+  const saturation = clamp(userParams.saturation ?? 0.0, -1.0, 1.0);
   const shoulderHardness = clamp(
     stock.hdCurve.shoulderHardness + userParams.shoulderOffset,
     0.05,
@@ -215,6 +226,9 @@ export function resolveRenderParams(
     outputColorSpace: userParams.outputColorSpace,
     exposureEv,
     pushPull,
+    temperature,
+    contrast,
+    saturation,
     mtfSoftness,
     vignetteStrength,
     bwSpectralWeights: stock.bwSpectralWeights
@@ -274,5 +288,7 @@ export function resolveRenderParams(
       formatShortEdgeMm,
       seed: Number.isFinite(userParams.grainSeed) ? userParams.grainSeed : 1337,
     },
+    filmBorderEnabled: Boolean(userParams.filmBorderEnabled),
+    border: { ...stock.border },
   };
 }

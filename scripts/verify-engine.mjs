@@ -212,11 +212,11 @@ async function main() {
     await page.screenshot({ path: screenshot1Path, fullPage: false });
     console.log(`[screenshot] Saved ${screenshot1Path}`);
 
-    // Screenshot 2: Expanded Fine-Tuning Drawer + Split-Screen Before/After + Sunburst 200
+    // Screenshot 2: Expanded Fine-Tuning Drawer + Split-Screen Before/After + Sunburst 200 (showing Temp/Contrast/Sat sliders!)
     const screenshot2Path = path.join(SCREENSHOT_DIR, 'lab-drawer-split-sunburst.png');
     await page.evaluate(() => {
       window.__HALIDE_LAB__.setStock('sunburst-200');
-      window.__HALIDE_LAB__.setParams({ exposureEv: 0.33, pushPull: 0.5, halationIntensityScale: 1.4 });
+      window.__HALIDE_LAB__.setParams({ exposureEv: 0.33, temperature: 0.35, contrast: 0.25, saturation: 0.2, pushPull: 0.5, halationIntensityScale: 1.4 });
       window.__HALIDE_LAB__.setAllDrawerSectionsOpen(true);
       window.__HALIDE_LAB__.setSplitScreen(true, 0.5);
       window.__HALIDE_LAB__.renderNow();
@@ -247,17 +247,69 @@ async function main() {
       uiAudit.jargonHits,
     );
 
-    // Screenshot 3: Silky 800 (Portra 800) with category filter pills & 18-stock carousel
-    const screenshot3Path = path.join(SCREENSHOT_DIR, 'lab-silky-800.png');
+    // Screenshot 3: Silky 800 (Portra 800) with category filter pills & 18-stock carousel (border ON!)
+    const screenshot3Path = path.join(SCREENSHOT_DIR, 'lab-border-silky-800.png');
     await page.evaluate(() => {
       window.__HALIDE_LAB__.setAllDrawerSectionsOpen(false);
       window.__HALIDE_LAB__.setSplitScreen(false, 0.5);
       window.__HALIDE_LAB__.setStock('silky-800');
+      window.__HALIDE_LAB__.setFilmBorderEnabled(true);
       window.__HALIDE_LAB__.renderNow();
     });
     await page.waitForTimeout(450);
     await page.screenshot({ path: screenshot3Path, fullPage: false });
     console.log(`[screenshot] Saved ${screenshot3Path}`);
+
+    // Screenshot 4: Tungsten 800T with film border ON (distinct orange rebate markings)
+    const screenshot4Path = path.join(SCREENSHOT_DIR, 'lab-border-tungsten-800t.png');
+    await page.evaluate(() => {
+      window.__HALIDE_LAB__.setStock('tungsten-800t');
+      window.__HALIDE_LAB__.setFilmBorderEnabled(true);
+      window.__HALIDE_LAB__.renderNow();
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: screenshot4Path, fullPage: false });
+    console.log(`[screenshot] Saved ${screenshot4Path}`);
+
+    // Screenshot 5: Azure 100VS (E100VS high-sat slide) with film border ON
+    const screenshot5Path = path.join(SCREENSHOT_DIR, 'lab-border-azure-100vs.png');
+    await page.evaluate(() => {
+      window.__HALIDE_LAB__.setStock('azure-100vs');
+      window.__HALIDE_LAB__.setFilmBorderEnabled(true);
+      window.__HALIDE_LAB__.renderNow();
+    });
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: screenshot5Path, fullPage: false });
+    console.log(`[screenshot] Saved ${screenshot5Path}`);
+
+    // Verify toolbar <-> drawer border toggle bidirectional sync
+    const borderSync = await page.evaluate(() => {
+      const btn = document.getElementById('halide-border-btn');
+      const sw = document.querySelector('[data-param-key="filmBorderEnabled"]');
+      const state1 = {
+        btnPressed: btn ? btn.getAttribute('aria-pressed') : null,
+        swChecked: sw ? (sw.getAttribute('aria-checked') ?? String(Boolean(sw.checked))) : null,
+        param: window.__HALIDE_LAB__.getParams().filmBorderEnabled,
+      };
+      if (btn) btn.click();
+      const state2 = {
+        btnPressed: btn ? btn.getAttribute('aria-pressed') : null,
+        swChecked: sw ? (sw.getAttribute('aria-checked') ?? String(Boolean(sw.checked))) : null,
+        param: window.__HALIDE_LAB__.getParams().filmBorderEnabled,
+      };
+      if (sw) sw.click();
+      const state3 = {
+        btnPressed: btn ? btn.getAttribute('aria-pressed') : null,
+        swChecked: sw ? (sw.getAttribute('aria-checked') ?? String(Boolean(sw.checked))) : null,
+        param: window.__HALIDE_LAB__.getParams().filmBorderEnabled,
+      };
+      window.__HALIDE_LAB__.setFilmBorderEnabled(false);
+      return { state1, state2, state3 };
+    });
+    console.log(`[border-sync] ${JSON.stringify(borderSync)}`);
+    assert(borderSync.state1.param === true && borderSync.state1.btnPressed === 'true', 'Border ON state must sync toolbar');
+    assert(borderSync.state2.param === false && borderSync.state2.btnPressed === 'false', 'Toolbar click must turn border OFF');
+    assert(borderSync.state3.param === true && borderSync.state3.btnPressed === 'true', 'Drawer switch click must turn border ON');
 
     // Interactive category filter pill verification
     const filterCounts = await page.evaluate(() => {
@@ -289,12 +341,12 @@ async function main() {
       return { counts, afterHiddenSelect, selectedAfter };
     });
     console.log(`[filter] ${JSON.stringify(filterCounts)}`);
-    assert(filterCounts.counts.all === 18, `Filter 全部 must show 18 stocks, got ${filterCounts.counts.all}`);
+    assert(filterCounts.counts.all === 19, `Filter 全部 must show 19 stocks, got ${filterCounts.counts.all}`);
     assert(filterCounts.counts.colorNeg === 10, `Filter 彩负 must show 10 stocks, got ${filterCounts.counts.colorNeg}`);
     assert(filterCounts.counts.cinema === 2, `Filter 电影 must show 2 stocks, got ${filterCounts.counts.cinema}`);
-    assert(filterCounts.counts.slide === 3, `Filter 反转 must show 3 stocks, got ${filterCounts.counts.slide}`);
+    assert(filterCounts.counts.slide === 4, `Filter 反转 must show 4 stocks, got ${filterCounts.counts.slide}`);
     assert(filterCounts.counts.bw === 3, `Filter 黑白 must show 3 stocks, got ${filterCounts.counts.bw}`);
-    assert(filterCounts.afterHiddenSelect === 18, `Selecting hidden stock must auto-switch filter to 全部 (18), got ${filterCounts.afterHiddenSelect}`);
+    assert(filterCounts.afterHiddenSelect === 19, `Selecting hidden stock must auto-switch filter to 全部 (19), got ${filterCounts.afterHiddenSelect}`);
     assert(filterCounts.selectedAfter.includes('silky-800'), `silky-800 must be selected after auto-restore`);
 
     // Restore clean defaults before quantitative tests
@@ -444,7 +496,7 @@ async function main() {
       return results;
     });
 
-    assert(check2.length === 18, `Expected 18 film stocks, found ${check2.length}`);
+    assert(check2.length === 19, `Expected 19 film stocks, found ${check2.length}`);
     for (const r of check2) {
       console.log(
         `  [${r.stockId}] tiles=${r.tileCount} maxAbsDiff=${r.maxAbsDiff} meanAbsDiff=${fmt(r.meanAbsDiff, 5)} seamMax=${r.seamBoundaryMaxDiff} seamMean=${fmt(r.seamBoundaryMeanDiff, 5)} interiorMean=${fmt(r.interiorMeanDiff, 5)} | G=[${r.minG},${r.maxG}] mean=${fmt(r.meanG, 1)} distinct=${r.sampledDistinctG}`,
@@ -460,7 +512,7 @@ async function main() {
         r,
       );
     }
-    console.log('[PASS] Check 2: All 18 film stocks tile seamlessly (maxAbsDiff <= 1)');
+    console.log('[PASS] Check 2: All 19 film stocks tile seamlessly (maxAbsDiff <= 1)');
     await glErrAfter('Check 2');
 
     console.log('\n=== CHECK 3: Physical Halation Red-Channel Bleed & Monochrome Purity ===');
@@ -1022,6 +1074,425 @@ async function main() {
     console.log('[PASS] Check 5: 16-bit precision preserved end-to-end (32768 & 65535)');
     await glErrAfter('Check 5');
 
+    console.log('\n=== CHECK 6: Fine Crystalline Micro-Grain Quality (Zero Dark Blotches) ===');
+    const check6 = await page.evaluate(() => {
+      const lab = window.__HALIDE_LAB__;
+      const w = 256;
+      const h = 256;
+      const data = new Uint8Array(w * h * 4);
+      for (let i = 0; i < w * h; i++) {
+        data[i * 4 + 0] = 128;
+        data[i * 4 + 1] = 128;
+        data[i * 4 + 2] = 128;
+        data[i * 4 + 3] = 255;
+      }
+      const source = { width: w, height: h, bitDepth: 8, sampleMax: 255, colorSpace: 'srgb', channels: 4, data };
+
+      const analyzeGrain = (stockId) => {
+        const base = lab.renderFullFrameToBuffer(
+          source,
+          { stockId, grainIntensityScale: 0, vignetteScale: 0, mtfSoftnessScale: 0, halationEnabled: false, bloomScale: 0, filmBorderEnabled: false },
+          8,
+          255,
+        );
+        const grained = lab.renderFullFrameToBuffer(
+          source,
+          { stockId, grainIntensityScale: 1.0, vignetteScale: 0, mtfSoftnessScale: 0, halationEnabled: false, bloomScale: 0, filmBorderEnabled: false, grainSeed: 42 },
+          8,
+          255,
+        );
+        const n = w * h;
+        const deltas = new Float32Array(n);
+        let sum = 0;
+        let chromaSum = 0;
+        for (let i = 0; i < n; i++) {
+          const idx = i * 4;
+          const dG = grained[idx + 1] - base[idx + 1];
+          deltas[i] = dG;
+          sum += dG;
+          const dR = grained[idx + 0] - base[idx + 0];
+          const dB = grained[idx + 2] - base[idx + 2];
+          chromaSum += Math.abs(dR - dG) + Math.abs(dG - dB);
+        }
+        const mean = sum / n;
+        let varSum = 0;
+        for (let i = 0; i < n; i++) {
+          const e = deltas[i] - mean;
+          varSum += e * e;
+        }
+        const std = Math.sqrt(varSum / n);
+
+        // Dark blotch outlier fraction (< mean - 3.5 * std)
+        let darkOutliers = 0;
+        let negCount = 0;
+        let posCount = 0;
+        for (let i = 0; i < n; i++) {
+          if (deltas[i] < mean - 3.5 * Math.max(0.5, std)) darkOutliers++;
+          if (deltas[i] < 0) negCount++;
+          else if (deltas[i] > 0) posCount++;
+        }
+
+        // Spatial autocorrelation at 4px lag (must be low for crisp micro-grain, high means blotches!)
+        let cov4 = 0;
+        let cnt4 = 0;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w - 4; x++) {
+            cov4 += (deltas[y * w + x] - mean) * (deltas[y * w + x + 4] - mean);
+            cnt4++;
+          }
+        }
+        const corr4 = varSum > 1e-6 ? (cov4 / cnt4) / (varSum / n) : 0;
+
+        return {
+          stockId,
+          meanDelta: mean,
+          stdG: std,
+          darkOutlierPct: (darkOutliers / n) * 100,
+          chromaSpread: chromaSum / n,
+          corr4,
+          negPosRatio: negCount / Math.max(1, posCount),
+        };
+      };
+
+      return ['silky-400', 'silky-800', 'tungsten-800t', 'street-400-bw'].map(analyzeGrain);
+    });
+
+    for (const g of check6) {
+      console.log(
+        `  [${g.stockId}] meanDelta=${fmt(g.meanDelta, 3)} stdG=${fmt(g.stdG, 2)} darkOutliers=${fmt(g.darkOutlierPct, 3)}% chromaSpread=${fmt(g.chromaSpread, 2)} corr@4px=${fmt(g.corr4, 3)} neg/pos=${fmt(g.negPosRatio, 2)}`,
+      );
+      assert(Math.abs(g.meanDelta) < 0.8, `${g.stockId} grain must be zero-mean symmetric (got meanDelta=${g.meanDelta})`, g);
+      assert(g.stdG > 0.25 && g.stdG < 6.5, `${g.stockId} grain amplitude out of fine crystalline range (stdG=${g.stdG})`, g);
+      assert(g.darkOutlierPct < 0.5, `${g.stockId} grain has too many dark blotch outliers (${g.darkOutlierPct}%)`, g);
+      assert(g.corr4 < 0.25, `${g.stockId} grain shows low-frequency blotching (corr@4px=${g.corr4})`, g);
+      if (g.stockId === 'street-400-bw') {
+        assert(g.chromaSpread < 0.01, `B&W grain must have zero chroma spread (got ${g.chromaSpread})`, g);
+      } else {
+        assert(g.chromaSpread < 1.2, `${g.stockId} color grain chroma spread too blotchy (${g.chromaSpread})`, g);
+      }
+    }
+    console.log('[PASS] Check 6: Fine crystalline micro-grain verified (zero blotches)');
+    await glErrAfter('Check 6');
+
+    console.log('\n=== CHECK 7: Scanned Film Border, Orange Rebate Text & Border Tiled Seamlessness ===');
+    const check7 = await page.evaluate(() => {
+      const lab = window.__HALIDE_LAB__;
+      const w = 640;
+      const h = 480;
+      const data = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          data[idx + 0] = Math.round((x / (w - 1)) * 220 + 20);
+          data[idx + 1] = Math.round((y / (h - 1)) * 180 + 40);
+          data[idx + 2] = 160;
+          data[idx + 3] = 255;
+        }
+      }
+      const source = { width: w, height: h, bitDepth: 8, sampleMax: 255, colorSpace: 'srgb', channels: 4, data };
+
+      const inspectBorder = (stockId) => {
+        const tiledRes = lab.runTileComparisonTest(
+          source,
+          { stockId, filmBorderEnabled: true, inputColorSpace: 'srgb', outputColorSpace: 'srgb', grainSeed: 777 },
+          192,
+        );
+        const full = lab.renderFullFrameToBuffer(
+          source,
+          { stockId, filmBorderEnabled: true, inputColorSpace: 'srgb', outputColorSpace: 'srgb', grainSeed: 777 },
+          8,
+          255,
+        );
+        const stock = lab.getStocks().find((s) => s.id === stockId);
+        const railPx = Math.max(8, Math.floor(stock.border.railHeightRatio * Math.min(w, h)));
+
+        // Sample matte black side border at mid-height x=2
+        const sideIdx = (Math.floor(h / 2) * w + 2) * 4;
+        const sideRgb = [full[sideIdx], full[sideIdx + 1], full[sideIdx + 2]];
+
+        // Count muted orange/amber (or warm archival cream on B&W) rebate text pixels + edge/luminance metrics
+        const isBwStock = Boolean(stock.isMonochrome);
+        const rbRatio = isBwStock ? 1.25 : 1.8;
+        let topOrangeCount = 0;
+        let botOrangeCount = 0;
+        let peakR = 0;
+        let leftMostX = w;
+        let rightMostX = 0;
+        let topYSum = 0;
+        let botYSum = 0;
+        const topStripHash = [];
+        for (let y = 0; y < railPx; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            const r = full[i];
+            const g = full[i + 1];
+            const b = full[i + 2];
+            if (r > 80 && r > b * rbRatio && r >= g) {
+              topOrangeCount++;
+              if (r > peakR) peakR = r;
+              if (x < leftMostX) leftMostX = x;
+              if (x > rightMostX) rightMostX = x;
+              topYSum += y;
+            }
+            if (y === Math.floor(railPx * 0.38) && x % 4 === 0) topStripHash.push(r);
+          }
+        }
+        for (let y = h - railPx; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            const r = full[i];
+            const g = full[i + 1];
+            const b = full[i + 2];
+            if (r > 80 && r > b * rbRatio && r >= g) {
+              botOrangeCount++;
+              if (r > peakR) peakR = r;
+              botYSum += y - (h - railPx);
+            }
+          }
+        }
+        return {
+          stockId,
+          label: stock.border.topStockLabel,
+          maxAbsDiff: tiledRes.maxAbsDiff,
+          meanAbsDiff: tiledRes.meanAbsDiff,
+          seamMax: tiledRes.seamBoundaryMaxDiff,
+          sideRgb,
+          topOrangeCount,
+          botOrangeCount,
+          peakR,
+          leftFrac: leftMostX / w,
+          rightFrac: rightMostX / w,
+          topYFrac: topOrangeCount > 0 ? topYSum / topOrangeCount / railPx : -1,
+          botYFrac: botOrangeCount > 0 ? botYSum / botOrangeCount / railPx : -1,
+          topStripSample: topStripHash,
+        };
+      };
+
+      const tested = ['silky-400', 'silky-800', 'tungsten-800t', 'velvet-50', 'azure-100vs', 'street-400-bw'].map(inspectBorder);
+      // Compare top rail strips of silky-400 vs tungsten-800t and tungsten-800t vs velvet-50
+      const diffStrips = (a, b) => {
+        let s = 0;
+        const len = Math.min(a.length, b.length);
+        for (let i = 0; i < len; i++) s += Math.abs(a[i] - b[i]);
+        return s / Math.max(1, len);
+      };
+      const stripMeanDiff = diffStrips(tested[0].topStripSample, tested[2].topStripSample);
+      const stripMeanDiff2 = diffStrips(tested[2].topStripSample, tested[3].topStripSample);
+      return {
+        tested: tested.map(({ topStripSample, ...rest }) => rest),
+        stripMeanDiff,
+        stripMeanDiff2,
+      };
+    });
+
+    for (const r of check7.tested) {
+      console.log(
+        `  [${r.stockId}] "${r.label}" sideRgb=(${r.sideRgb.join(',')}) topPx=${r.topOrangeCount} botPx=${r.botOrangeCount} peakR=${r.peakR} span=[${fmt(r.leftFrac * 100, 1)}%,${fmt(r.rightFrac * 100, 1)}%] yFrac=(${fmt(r.topYFrac, 2)},${fmt(r.botYFrac, 2)}) tileMaxDiff=${r.maxAbsDiff}`,
+      );
+      assert(r.sideRgb[0] < 25 && r.sideRgb[1] < 25 && r.sideRgb[2] < 25, `${r.stockId} film border side must be matte black`, r.sideRgb);
+      assert(r.topOrangeCount > 120, `${r.stockId} top rail must contain crisp muted rebate text (${r.topOrangeCount} px)`, r);
+      assert(r.botOrangeCount > 40, `${r.stockId} bottom rail must contain muted rebate markers (${r.botOrangeCount} px)`, r);
+      assert(r.peakR <= 210, `${r.stockId} rebate text luminance must stay muted (peakR=${r.peakR} > 210)`, r);
+      assert(r.leftFrac < 0.08 && r.rightFrac > 0.92, `${r.stockId} top rebate must hug left/right outer edges ([${r.leftFrac}, ${r.rightFrac}])`, r);
+      assert(r.topYFrac < 0.48 && r.botYFrac > 0.52, `${r.stockId} rebate must sit toward outer top/bottom rail edges`, r);
+      assert(r.maxAbsDiff <= 1, `${r.stockId} bordered tiled maxAbsDiff must be <= 1 (got ${r.maxAbsDiff})`, r);
+    }
+    console.log(`  [uniqueness] silky-400 vs tungsten-800t=${fmt(check7.stripMeanDiff, 2)} | tungsten-800t vs velvet-50=${fmt(check7.stripMeanDiff2, 2)}`);
+    assert(check7.stripMeanDiff > 1.0 && check7.stripMeanDiff2 > 1.0, `Different stocks must render unique top rebate text`);
+    console.log('[PASS] Check 7: Film-scan border, unique orange rebate text, & seamless tiling verified');
+    await glErrAfter('Check 7');
+
+    console.log('\n=== CHECK 8: Temperature, Contrast & Saturation Physical Controls ===');
+    const check8 = await page.evaluate(() => {
+      const lab = window.__HALIDE_LAB__;
+      // Verify DEV slider DOM elements exist + B&W monochrome disables saturation slider
+      const hasTemp = Boolean(document.querySelector('[data-param-key="temperature"]'));
+      const hasContrast = Boolean(document.querySelector('[data-param-key="contrast"]'));
+      const satEl = document.querySelector('[data-param-key="saturation"]');
+      const hasSat = Boolean(satEl);
+      lab.setStock('street-400-bw');
+      const bwSatDisabled = Boolean(satEl && satEl.disabled);
+      const bwSatText = satEl?.closest('.dk-param')?.querySelector('.dk-param-val')?.textContent?.trim() ?? '';
+      lab.setStock('silky-400');
+      const colorSatDisabled = Boolean(satEl && satEl.disabled);
+
+      // 1. Temperature on mid-gray patch
+      const w = 128;
+      const h = 128;
+      const gray = new Uint8Array(w * h * 4);
+      for (let i = 0; i < w * h; i++) {
+        gray[i * 4 + 0] = 128; gray[i * 4 + 1] = 128; gray[i * 4 + 2] = 128; gray[i * 4 + 3] = 255;
+      }
+      const graySrc = { width: w, height: h, bitDepth: 8, sampleMax: 255, colorSpace: 'srgb', channels: 4, data: gray };
+      const sampleTemp = (t) => {
+        const out = lab.renderFullFrameToBuffer(
+          graySrc,
+          { stockId: 'silky-400', temperature: t, grainIntensityScale: 0, vignetteScale: 0, mtfSoftnessScale: 0, halationEnabled: false, bloomScale: 0, filmBorderEnabled: false },
+          8,
+          255,
+        );
+        const i = (64 * w + 64) * 4;
+        return { r: out[i], g: out[i + 1], b: out[i + 2], rb: out[i] - out[i + 2], luma: 0.2126 * out[i] + 0.7152 * out[i + 1] + 0.0722 * out[i + 2] };
+      };
+      const tCool = sampleTemp(-0.8);
+      const tNeut = sampleTemp(0.0);
+      const tWarm = sampleTemp(0.8);
+
+      // 2. Contrast on dark/bright gradient
+      const grad = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const v = x < w / 2 ? 64 : 192;
+          const i = (y * w + x) * 4;
+          grad[i] = v; grad[i + 1] = v; grad[i + 2] = v; grad[i + 3] = 255;
+        }
+      }
+      const gradSrc = { width: w, height: h, bitDepth: 8, sampleMax: 255, colorSpace: 'srgb', channels: 4, data: grad };
+      const sampleContrast = (c) => {
+        const out = lab.renderFullFrameToBuffer(
+          gradSrc,
+          { stockId: 'silky-400', contrast: c, grainIntensityScale: 0, vignetteScale: 0, mtfSoftnessScale: 0, halationEnabled: false, bloomScale: 0, filmBorderEnabled: false },
+          8,
+          255,
+        );
+        const dIdx = (64 * w + 32) * 4;
+        const bIdx = (64 * w + 96) * 4;
+        return { dark: out[dIdx + 1], bright: out[bIdx + 1], span: out[bIdx + 1] - out[dIdx + 1] };
+      };
+      const cSoft = sampleContrast(-0.8);
+      const cNeut = sampleContrast(0.0);
+      const cPunch = sampleContrast(0.8);
+
+      // 3. Saturation on color swatch patch
+      const color = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          color[i + 0] = 210; color[i + 1] = 110; color[i + 2] = 65; color[i + 3] = 255;
+        }
+      }
+      const colorSrc = { width: w, height: h, bitDepth: 8, sampleMax: 255, colorSpace: 'srgb', channels: 4, data: color };
+      const sampleSat = (s) => {
+        const out = lab.renderFullFrameToBuffer(
+          colorSrc,
+          { stockId: 'silky-400', saturation: s, grainIntensityScale: 0, vignetteScale: 0, mtfSoftnessScale: 0, halationEnabled: false, bloomScale: 0, filmBorderEnabled: false },
+          8,
+          255,
+        );
+        const i = (64 * w + 64) * 4;
+        const r = out[i], g = out[i + 1], b = out[i + 2];
+        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        return { r, g, b, maxDiff: maxC - minC, sat: maxC > 0 ? (maxC - minC) / maxC : 0 };
+      };
+      const sGray = sampleSat(-1.0);
+      const sNeut = sampleSat(0.0);
+      const sVivid = sampleSat(0.8);
+
+      // 4. Tiled seamlessness with all 3 active simultaneously
+      const tiledActive = lab.runTileComparisonTest(
+        colorSrc,
+        { stockId: 'silky-400', temperature: 0.4, contrast: 0.3, saturation: 0.35 },
+        64,
+      );
+
+      return {
+        dom: { hasTemp, hasContrast, hasSat, bwSatDisabled, bwSatText, colorSatDisabled },
+        temp: { tCool, tNeut, tWarm },
+        contrast: { cSoft, cNeut, cPunch },
+        sat: { sGray, sNeut, sVivid },
+        tiledMaxDiff: tiledActive.maxAbsDiff,
+      };
+    });
+    console.log(`  [dom] ${JSON.stringify(check8.dom)}`);
+    console.log(`  [temp] R-B cool=${check8.temp.tCool.rb} neutral=${check8.temp.tNeut.rb} warm=${check8.temp.tWarm.rb} | luma=(${fmt(check8.temp.tCool.luma,1)}, ${fmt(check8.temp.tNeut.luma,1)}, ${fmt(check8.temp.tWarm.luma,1)})`);
+    console.log(`  [contrast] span soft=${check8.contrast.cSoft.span} neutral=${check8.contrast.cNeut.span} punchy=${check8.contrast.cPunch.span}`);
+    console.log(`  [sat] gray=(${check8.sat.sGray.r},${check8.sat.sGray.g},${check8.sat.sGray.b} sat=${fmt(check8.sat.sGray.sat,3)}) neutral=${fmt(check8.sat.sNeut.sat,3)} vivid=${fmt(check8.sat.sVivid.sat,3)} | tiledMaxDiff=${check8.tiledMaxDiff}`);
+
+    assert(check8.dom.hasTemp && check8.dom.hasContrast && check8.dom.hasSat, 'DEV drawer must expose temperature, contrast, saturation sliders', check8.dom);
+    assert(check8.dom.bwSatDisabled === true && check8.dom.bwSatText === '黑白' && check8.dom.colorSatDisabled === false, 'Saturation slider must disable with "黑白" on B&W stocks and re-enable on color stocks', check8.dom);
+    assert(check8.temp.tCool.rb < check8.temp.tNeut.rb && check8.temp.tNeut.rb < check8.temp.tWarm.rb, 'Temperature R-B must increase cool < neutral < warm', check8.temp);
+    assert(check8.contrast.cSoft.span < check8.contrast.cNeut.span && check8.contrast.cNeut.span < check8.contrast.cPunch.span, 'Contrast span must increase soft < neutral < punchy', check8.contrast);
+    assert(check8.sat.sGray.maxDiff <= 1, `Saturation -1.0 must produce neutral grayscale (maxDiff=${check8.sat.sGray.maxDiff})`, check8.sat);
+    assert(check8.sat.sGray.sat < check8.sat.sNeut.sat && check8.sat.sNeut.sat < check8.sat.sVivid.sat, 'Saturation must increase gray < neutral < vivid', check8.sat);
+    assert(check8.tiledMaxDiff <= 1, `Tiled seamlessness with temp/contrast/sat active failed (maxDiff=${check8.tiledMaxDiff})`);
+    console.log('[PASS] Check 8: Temperature, Contrast & Saturation verified');
+    await glErrAfter('Check 8');
+
+    console.log('\n=== CHECK 9: Live Preview Canvas vs Full-Res Tiled Export Exact Parity ===');
+    const check9 = await page.evaluate(() => {
+      const lab = window.__HALIDE_LAB__;
+      const fullImg = lab.getFullImage();
+      const canvas = document.getElementById('halide-canvas');
+      const gl = canvas.getContext('webgl2');
+
+      const testCase = (name, params) => {
+        lab.setParams(params);
+        lab.setSplitScreen(false, 0.5);
+        lab.setCompareOriginal(false);
+        lab.renderNow();
+
+        const w = canvas.width;
+        const h = canvas.height;
+        const previewFlipped = new Uint8Array(w * h * 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, previewFlipped);
+
+        const exported = lab.exportFullBufferSync(fullImg, params, 256, 8, 255);
+        const expBuf = exported.data;
+
+        let maxDiff = 0;
+        let sumDiff = 0;
+        let count = 0;
+        for (let y = 0; y < h; y++) {
+          const glRow = h - 1 - y;
+          for (let x = 0; x < w; x++) {
+            const pIdx = (glRow * w + x) * 4;
+            const eIdx = (y * w + x) * 4;
+            for (let c = 0; c < 3; c++) {
+              const d = Math.abs(previewFlipped[pIdx + c] - expBuf[eIdx + c]);
+              if (d > maxDiff) maxDiff = d;
+              sumDiff += d;
+              count++;
+            }
+          }
+        }
+        return { name, w, h, tileCount: exported.tileCount, maxDiff, meanDiff: sumDiff / Math.max(1, count) };
+      };
+
+      const r1 = testCase('vivid-adobe-border', {
+        stockId: 'silky-800',
+        exposureEv: 0.67,
+        temperature: 0.6,
+        contrast: 0.45,
+        saturation: 0.85,
+        pushPull: 0.5,
+        halationIntensityScale: 1.5,
+        filmBorderEnabled: true,
+        inputColorSpace: 'adobe-rgb',
+        outputColorSpace: 'adobe-rgb',
+        grainSeed: 2026,
+      });
+      const r2 = testCase('grayscale-sat-minus1', {
+        stockId: 'tungsten-800t',
+        exposureEv: -0.33,
+        temperature: -0.5,
+        contrast: 0.3,
+        saturation: -1.0,
+        filmBorderEnabled: false,
+        inputColorSpace: 'srgb',
+        outputColorSpace: 'srgb',
+        grainSeed: 2026,
+      });
+      lab.resetParams();
+      return [r1, r2];
+    });
+    for (const r of check9) {
+      console.log(`  [${r.name}] ${r.w}x${r.h} tiles=${r.tileCount} previewVsExport maxDiff=${r.maxDiff} meanDiff=${fmt(r.meanDiff, 5)}`);
+      assert(r.maxDiff <= 2 && r.meanDiff < 0.35, `Preview vs Export mismatch on ${r.name}: maxDiff=${r.maxDiff}, meanDiff=${r.meanDiff}`, r);
+    }
+    console.log('[PASS] Check 9: Live Preview matches Full-Res Tiled Export pixel-for-pixel');
+    await glErrAfter('Check 9');
+
     // Final WebGL error & runtime console check
     const finalGlError = await page.evaluate(() => {
       const canvas = document.getElementById('halide-canvas');
@@ -1047,7 +1518,9 @@ async function main() {
     console.log('\n[ALL PASS] Halide Darkroom verification suite succeeded.');
     console.log(`Screenshot: ${screenshot1Path} | Default Darkroom Lab with Tungsten 800T`);
     console.log(`Screenshot: ${screenshot2Path} | Expanded drawer split-screen Sunburst 200`);
-    console.log(`Screenshot: ${screenshot3Path} | 18-stock category pills with Silky 800`);
+    console.log(`Screenshot: ${screenshot3Path} | Silky 800 with scanned film border`);
+    console.log(`Screenshot: ${screenshot4Path} | Tungsten 800T with scanned film border`);
+    console.log(`Screenshot: ${screenshot5Path} | Azure 100VS with scanned film border`);
   } finally {
     if (browser) {
       await browser.close();

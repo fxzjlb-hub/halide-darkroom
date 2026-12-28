@@ -30,6 +30,7 @@ export type FilmStockId =
   | 'cinema-250d'
   | 'tungsten-800t'
   | 'velvet-50'
+  | 'azure-100vs'
   | 'chrome-100'
   | 'truechrome-100f'
   | 'street-400-bw'
@@ -121,6 +122,39 @@ export interface OpticsStockParams {
   vignetteStrength: number;
 }
 
+export type FilmBorderMidSymbol = 'tri-down' | 'diamond' | 'dot' | 'notch' | 'bar';
+
+export type FilmBorderNotchStyle = 'none' | 'single-v' | 'twin-v' | 'round';
+
+export interface FilmBorderSpec {
+  /** Top-left frame counter code, e.g. "41" or "17A". */
+  topLeftCode: string;
+  /** Top rebate film stock label, e.g. "KODAK PORTRA 400". */
+  topStockLabel: string;
+  /** Top-right frame counter code, e.g. "42" or "18A". */
+  topRightCode: string;
+  /** Emulsion edge code, e.g. "400NC-2", "5219 800T", "RVP 50". */
+  emulsionCode: string;
+  /** Bottom-left frame marker, e.g. "▶ 1". */
+  bottomLeftMarker: string;
+  /** Bottom-center geometric film-edge marker symbol. */
+  bottomMidSymbol: FilmBorderMidSymbol;
+  /** Bottom-right frame marker, e.g. "▶ 2". */
+  bottomRightMarker: string;
+  /** Stock-tailored orange-amber rebate lettering color (CSS hex). */
+  textColor: string;
+  /** Top and bottom black border height as ratio of short edge (~0.046–0.056). */
+  railHeightRatio: number;
+  /** Left and right black border width as ratio of short edge (~0.020–0.026). */
+  sideWidthRatio: number;
+  /** Subtle organic film-gate edge irregularity (0.2–0.8). */
+  edgeRoughness: number;
+  /** Unique camera film-gate notch profile per stock. */
+  notchStyle: FilmBorderNotchStyle;
+  /** Subtle rounded corner radius for the inner film-gate window (0.002–0.006). */
+  cornerRadius: number;
+}
+
 export interface FilmStock {
   id: FilmStockId;
   category: FilmStockCategory;
@@ -141,6 +175,8 @@ export interface FilmStock {
   bloom: BloomStockParams;
   grain: GrainStockParams;
   optics: OpticsStockParams;
+  /** Authentic scanned film-gate border & stock-specific orange rebate markings. */
+  border: FilmBorderSpec;
 }
 
 /**
@@ -154,6 +190,12 @@ export interface DarkroomParams {
   exposureEv: number;
   /** Development Push/Pull in stops (-2.0 to +2.0); shifts speed and effective gamma. */
   pushPull: number;
+  /** Warm/cool color temperature shift (-1.0 cool to +1.0 warm, default 0.0). */
+  temperature: number;
+  /** Print-grade contrast adjustment (-1.0 softer to +1.0 punchier, default 0.0). */
+  contrast: number;
+  /** Output chroma saturation adjustment (-1.0 monochrome to +1.0 vivid, default 0.0). */
+  saturation: number;
   /** Additive adjustment to stock shoulderHardness (-0.5 to +0.5). */
   shoulderOffset: number;
   /** Additive adjustment to stock shadow D-min floor (-0.08 to +0.12). */
@@ -180,6 +222,8 @@ export interface DarkroomParams {
   filmFormat: FilmFormat;
   /** Deterministic grain hash seed (kept constant across tiles for seamless export). */
   grainSeed: number;
+  /** Toggle scanned black film border with per-stock orange rebate markings. */
+  filmBorderEnabled: boolean;
 }
 
 /**
@@ -192,6 +236,9 @@ export interface ResolvedRenderParams {
   outputColorSpace: ColorSpaceId;
   exposureEv: number;
   pushPull: number;
+  temperature: number;
+  contrast: number;
+  saturation: number;
   mtfSoftness: number;
   vignetteStrength: number;
   bwSpectralWeights: Vec3;
@@ -219,6 +266,8 @@ export interface ResolvedRenderParams {
     formatShortEdgeMm: number;
     seed: number;
   };
+  filmBorderEnabled: boolean;
+  border: FilmBorderSpec;
 }
 
 export interface PixelRect {

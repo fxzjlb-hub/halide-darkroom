@@ -57,6 +57,12 @@ uniform float uPathToWhite;
 uniform float uPrintGamma;
 /** Paper base white reflectance tint multiplier (e.g. warm cream or neutral white). */
 uniform vec3 uPaperWhiteTint;
+/** User color-temperature trim (-1.0 cool to +1.0 warm; 0.0 = exact stock neutral). */
+uniform float uTemperature;
+/** User contrast / paper-grade trim (-1.0 softer to +1.0 punchier; 0.0 = exact stock neutral). */
+uniform float uContrast;
+/** User saturation trim (-1.0 grayscale to +1.0 vivid; 0.0 = exact stock neutral). */
+uniform float uSaturation;
 
 const float INV_LN10 = 0.4342944819;   // 1 / ln(10)
 const float LN10 = 2.3025850930;       // ln(10)
@@ -65,7 +71,11 @@ const vec3 LUMA_709 = vec3(0.2126, 0.7152, 0.0722);
 
 void main() {
     vec4 src = texture(uInputTex, vUv);
-    vec3 balanced = max(src.rgb, vec3(0.0)) * max(uWbGain, vec3(0.0));
+    // Luminance-normalized linear color-temperature filter gain (identity vec3(1.0) at uTemperature == 0.0)
+    float temp = clamp(uTemperature, -1.0, 1.0);
+    vec3 tempGain = exp2(vec3(temp * 0.28, temp * 0.03, -temp * 0.34));
+    tempGain /= max(dot(tempGain, LUMA_709), 1e-5);
+    vec3 balanced = max(src.rgb, vec3(0.0)) * max(uWbGain, vec3(0.0)) * tempGain;
 
     vec3 em;
     float inputLuma;
@@ -81,9 +91,11 @@ void main() {
     }
 
     // Step 2: Log10 exposure domain with Push/Pull speed & contrast modulation
+    float contrast = clamp(uContrast, -1.0, 1.0);
+    float gammaScale = exp2(contrast * 0.14);
     float dHPush = uPushPull * LOG10_2;
     vec3 H = log(em + vec3(1e-5)) * INV_LN10 + vec3(dHPush);
-    vec3 gammaEff = max(uGamma, vec3(0.05)) * max(1.0 + 0.12 * uPushPull, 0.35);
+    vec3 gammaEff = max(uGamma, vec3(0.05)) * max(1.0 + 0.12 * uPushPull, 0.35) * gammaScale;
 
     // Step 3: Asymmetric C-infinity Hurter-Driffield characteristic density curve
     // Scaling by 4.0 / (dMax - dMin) matches the logistic center slope to physical film gamma (ΔD/Δlog10E).
@@ -126,7 +138,8 @@ void main() {
     const float D_PAPER_MAX = 2.25;
     float dEnlarger = dot(uDMax, LUMA_709) * 0.5 + 0.06;
     float hP0 = 0.13;
-    float printK = max(uPrintGamma, 0.2) * 2.05;
+    float printGammaEff = max(uPrintGamma, 0.2) * exp2(contrast * 0.45);
+    float printK = printGammaEff * 2.05;
 
     vec3 hPrint = vec3(dEnlarger) - dNegPtw;
     vec3 printArg = clamp(-printK * (hPrint - vec3(hP0)), vec3(-40.0), vec3(40.0));
@@ -137,10 +150,26 @@ void main() {
     vec3 reflectance = exp(-LN10 * (dPrint - vec3(D_PAPER_MIN)));
     vec3 outRgb = clamp(reflectance, vec3(0.0), vec3(1.0)) * max(uPaperWhiteTint, vec3(0.0));
 
-    // Guarantee exact channel equality for monochrome stocks
+    // Guarantee exact channel equality for monochrome stocks; apply responsive perceptual saturation for color
     if (uIsMonochrome > 0.5) {
         float mono = dot(outRgb, LUMA_709);
         outRgb = vec3(mono);
+    } else {
+        float sat = clamp(uSaturation, -1.0, 1.0);
+        if (sat < -1e-5) {
+            float outLuma = dot(outRgb, LUMA_709);
+            outRgb = max(mix(vec3(outLuma), outRgb, 1.0 + sat), vec3(0.0));
+        } else if (sat > 1e-5) {
+            // Apply positive boost in perceptual sqrt tone space with stronger Lightroom-like gain
+            // and gentle highlight protection so +20..+100 is immediately rich without muddy dark clipping
+            float outLuma = dot(outRgb, LUMA_709);
+            float hiProtect = 1.0 - 0.22 * smoothstep(0.82, 0.99, outLuma);
+            float gain = 1.0 + sat * 1.85 * hiProtect;
+            vec3 s = sqrt(max(outRgb, vec3(0.0)));
+            float sLuma = dot(s, LUMA_709);
+            vec3 sOut = max(mix(vec3(sLuma), s, gain), vec3(0.0));
+            outRgb = sOut * sOut;
+        }
     }
 
     fragColor = vec4(clamp(outRgb, vec3(0.0), vec3(1.5)), src.a);

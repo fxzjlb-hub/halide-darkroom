@@ -386,11 +386,9 @@ async function runStreamingTiledExport(
   }
 
   const meta = buildDocumentMeta(doc);
-  const stock = getFilmStock(params.stockId);
-  const resolved = resolveRenderParams(stock, {
-    ...params,
-    inputColorSpace: meta.colorSpace,
-  });
+  const effectiveParams: DarkroomParams = { ...params };
+  const stock = getFilmStock(effectiveParams.stockId);
+  const resolved = resolveRenderParams(stock, effectiveParams);
 
   const maxTexSize = Math.min(
     4096,
@@ -442,11 +440,6 @@ async function runStreamingTiledExport(
           const tempLayer = await createTempScratchLayer(doc);
           tempLayerId = tempLayer.id;
 
-          const effectiveParams: DarkroomParams = {
-            ...params,
-            inputColorSpace: meta.colorSpace,
-          };
-
           // Phase 1: Render padded tiles from activeLayer -> write inner tiles to tempLayer
           for (let i = 0; i < tiles.length; i++) {
             if (executionContext.isCancelled || job.cancelled) {
@@ -478,7 +471,7 @@ async function runStreamingTiledExport(
               sourceTile.data,
               meta.bitDepth,
               meta.sampleMax,
-              meta.colorSpace,
+              effectiveParams.inputColorSpace,
               effectiveParams,
             );
 
@@ -529,12 +522,10 @@ async function runStreamingTiledExport(
           // Phase 3: Remove scratch layer, keep targetLayer selected, save recipe snapshot
           await deleteLayerById(doc.id, tempLayerId);
           tempLayerId = null;
+          lastActiveLayerId = targetLayerId;
           await selectLayerById(doc.id, targetLayerId);
 
-          const snapshot = createLayerSnapshot({
-            ...params,
-            inputColorSpace: meta.colorSpace,
-          });
+          const snapshot = createLayerSnapshot(effectiveParams);
           await writeLayerSnapshot(targetLayerId, snapshot);
 
           committed = true;

@@ -1,5 +1,6 @@
 import { COLOR_SPACE_LIST } from '../../shared/colorSpaces';
 import type { ColorSpaceId, DarkroomParams, FilmFormat } from '../../shared/types';
+import { getFilmStock } from '../../stocks/index';
 
 export interface DarkroomDrawerOptions {
   initialParams: DarkroomParams;
@@ -27,6 +28,7 @@ export class DarkroomDrawer {
   private readonly outputCsSelect: HTMLSelectElement;
   private readonly halationToggle: HTMLButtonElement;
   private readonly halationSliders: HTMLInputElement[] = [];
+  private readonly borderToggle: HTMLButtonElement;
   private params: DarkroomParams;
   private readonly onChange: (patch: Partial<DarkroomParams>) => void;
 
@@ -42,6 +44,44 @@ export class DarkroomDrawer {
     // Section 1: Development (显影)
     // ------------------------------------------------------------------
     const dev = this.createAccordion('development', 'DEV', '显影');
+    this.addSlider(dev.body, {
+      label: '冷暖色温',
+      key: 'temperature',
+      min: -1.0,
+      max: 1.0,
+      step: 0.01,
+      defaultValue: 0,
+      className: 'dk-slider-temp',
+      format: (v) => {
+        const n = Math.round(v * 100);
+        if (n === 0) return '0';
+        return n > 0 ? `暖 +${n}` : `冷 ${n}`;
+      },
+    });
+    this.addSlider(dev.body, {
+      label: '对比度',
+      key: 'contrast',
+      min: -1.0,
+      max: 1.0,
+      step: 0.01,
+      defaultValue: 0,
+      format: (v) => {
+        const n = Math.round(v * 100);
+        return n > 0 ? `+${n}` : `${n}`;
+      },
+    });
+    this.addSlider(dev.body, {
+      label: '饱和度',
+      key: 'saturation',
+      min: -1.0,
+      max: 1.0,
+      step: 0.01,
+      defaultValue: 0,
+      format: (v) => {
+        const n = Math.round(v * 100);
+        return n > 0 ? `+${n}` : `${n}`;
+      },
+    });
     this.addSlider(dev.body, {
       label: '迫冲 / 迫降',
       key: 'pushPull',
@@ -177,6 +217,29 @@ export class DarkroomDrawer {
       format: (v) => `${Math.round(v * 100)}%`,
     });
 
+    const borderRow = document.createElement('div');
+    borderRow.className = 'dk-param-row';
+    const borderLabel = document.createElement('span');
+    borderLabel.className = 'dk-param-label';
+    borderLabel.textContent = '胶片扫描边框';
+    this.borderToggle = document.createElement('button');
+    this.borderToggle.type = 'button';
+    this.borderToggle.className = 'dk-toggle';
+    this.borderToggle.dataset.paramKey = 'filmBorderEnabled';
+    this.borderToggle.setAttribute('role', 'switch');
+    this.borderToggle.setAttribute('aria-label', '开关胶片扫描边框');
+    const borderKnob = document.createElement('span');
+    borderKnob.className = 'dk-toggle-knob';
+    this.borderToggle.appendChild(borderKnob);
+    this.borderToggle.addEventListener('click', () => {
+      const next = !this.params.filmBorderEnabled;
+      this.params.filmBorderEnabled = next;
+      this.syncBorderToggle();
+      this.onChange({ filmBorderEnabled: next });
+    });
+    borderRow.append(borderLabel, this.borderToggle);
+    optics.body.appendChild(borderRow);
+
     // ------------------------------------------------------------------
     // Section 3: Grain (颗粒)
     // ------------------------------------------------------------------
@@ -229,14 +292,31 @@ export class DarkroomDrawer {
 
   update(params: DarkroomParams): void {
     this.params = { ...params };
+    const isMono = getFilmStock(params.stockId).isMonochrome;
     for (const binding of this.sliders) {
-      const numVal = Number(params[binding.key]);
+      const raw = params[binding.key];
+      const numVal = typeof raw === 'number' && Number.isFinite(raw) ? raw : binding.defaultValue;
       binding.input.value = String(numVal);
-      binding.valEl.textContent = binding.format(numVal);
+      if (binding.key === 'saturation' && isMono) {
+        binding.input.disabled = true;
+        binding.input.title = '黑白胶卷不适用饱和度';
+        binding.valEl.textContent = '黑白';
+        binding.valEl.style.opacity = '0.45';
+        binding.valEl.title = '黑白胶卷不适用饱和度';
+      } else {
+        if (binding.key === 'saturation') {
+          binding.input.disabled = false;
+          binding.input.title = '';
+          binding.valEl.style.opacity = '';
+          binding.valEl.title = '双击归零';
+        }
+        binding.valEl.textContent = binding.format(numVal);
+      }
     }
     this.inputCsSelect.value = params.inputColorSpace;
     this.outputCsSelect.value = params.outputColorSpace;
     this.syncHalationToggle();
+    this.syncBorderToggle();
     this.syncFormatButtons();
   }
 
@@ -309,6 +389,7 @@ export class DarkroomDrawer {
       max: number;
       step: number;
       defaultValue: number;
+      className?: string;
       format: (v: number) => string;
     },
   ): HTMLInputElement {
@@ -324,24 +405,29 @@ export class DarkroomDrawer {
 
     const valEl = document.createElement('span');
     valEl.className = 'dk-param-val';
-    valEl.title = 'Double-click to reset';
+    valEl.title = '双击归零';
 
     const input = document.createElement('input');
     input.type = 'range';
-    input.className = 'dk-slider';
+    input.className = cfg.className ? `dk-slider ${cfg.className}` : 'dk-slider';
     input.min = String(cfg.min);
     input.max = String(cfg.max);
     input.step = String(cfg.step);
     input.dataset.paramKey = String(cfg.key);
 
-    input.addEventListener('input', () => {
+    const commitSlider = () => {
+      if (input.disabled) return;
       const v = Number(input.value);
       valEl.textContent = cfg.format(v);
       (this.params as unknown as Record<string, unknown>)[cfg.key] = v;
       this.onChange({ [cfg.key]: v } as Partial<DarkroomParams>);
-    });
+    };
+
+    input.addEventListener('input', commitSlider);
+    input.addEventListener('change', commitSlider);
 
     valEl.addEventListener('dblclick', () => {
+      if (input.disabled) return;
       input.value = String(cfg.defaultValue);
       valEl.textContent = cfg.format(cfg.defaultValue);
       (this.params as unknown as Record<string, unknown>)[cfg.key] = cfg.defaultValue;
@@ -387,6 +473,12 @@ export class DarkroomDrawer {
     for (const slider of this.halationSliders) {
       slider.disabled = !on;
     }
+  }
+
+  private syncBorderToggle(): void {
+    const on = Boolean(this.params.filmBorderEnabled);
+    this.borderToggle.classList.toggle('on', on);
+    this.borderToggle.setAttribute('aria-checked', on ? 'true' : 'false');
   }
 
   private syncFormatButtons(): void {

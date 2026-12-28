@@ -2,8 +2,10 @@ export type GuideMode = 'none' | 'thirds' | '3:2' | '6:7';
 
 export interface ViewportCanvasOptions {
   enableFileDrop: boolean;
+  initialFilmBorderEnabled?: boolean;
   onCompareChange: (compareOriginal: boolean) => void;
   onSplitChange: (enabled: boolean, position: number) => void;
+  onBorderToggle?: (enabled: boolean) => void;
   onFileDrop?: (file: File) => void;
 }
 
@@ -27,6 +29,7 @@ export class ViewportCanvas {
   private readonly compareBadge: HTMLElement;
   private readonly compareBtn: HTMLButtonElement;
   private readonly splitBtn: HTMLButtonElement;
+  private readonly borderBtn: HTMLButtonElement;
   private readonly zoomReadout: HTMLElement;
   private readonly dropOverlay: HTMLElement;
   private readonly guideBtns = new Map<GuideMode, HTMLButtonElement>();
@@ -46,6 +49,7 @@ export class ViewportCanvas {
   private compareOriginal = false;
   private splitEnabled = false;
   private splitPos = 0.5;
+  private filmBorderEnabled = false;
   private isDraggingSplit = false;
   private guideMode: GuideMode = 'none';
   private hotkeyActive = false;
@@ -53,6 +57,7 @@ export class ViewportCanvas {
   private readonly resizeObserver: ResizeObserver | null = null;
   private readonly onCompareChange: (compareOriginal: boolean) => void;
   private readonly onSplitChange: (enabled: boolean, position: number) => void;
+  private readonly onBorderToggle?: (enabled: boolean) => void;
   private readonly onKeyDownBound: (e: KeyboardEvent) => void;
   private readonly onKeyUpBound: (e: KeyboardEvent) => void;
   private readonly onBlurBound: () => void;
@@ -60,6 +65,8 @@ export class ViewportCanvas {
   constructor(options: ViewportCanvasOptions) {
     this.onCompareChange = options.onCompareChange;
     this.onSplitChange = options.onSplitChange;
+    this.onBorderToggle = options.onBorderToggle;
+    this.filmBorderEnabled = Boolean(options.initialFilmBorderEnabled);
 
     this.element = document.createElement('div');
     this.element.style.display = 'flex';
@@ -164,7 +171,12 @@ export class ViewportCanvas {
     this.splitBtn = this.makeBtn('分屏对比', 'Toggle interactive vertical split-screen comparison');
     this.splitBtn.id = 'halide-split-btn';
 
-    midGroup.append(this.compareBtn, this.splitBtn);
+    this.borderBtn = this.makeBtn('胶片边框', '切换胶片扫描黑边与边码');
+    this.borderBtn.id = 'halide-border-btn';
+    this.borderBtn.setAttribute('aria-pressed', this.filmBorderEnabled ? 'true' : 'false');
+    this.borderBtn.classList.toggle('active', this.filmBorderEnabled);
+
+    midGroup.append(this.compareBtn, this.splitBtn, this.borderBtn);
 
     const rightGroup = document.createElement('div');
     rightGroup.className = 'dk-bar-group';
@@ -249,6 +261,12 @@ export class ViewportCanvas {
     this.splitRightLabel.style.display = enabled ? 'block' : 'none';
     this.positionOverlays();
     this.onSplitChange(this.splitEnabled, this.splitPos);
+  }
+
+  setFilmBorderEnabled(enabled: boolean): void {
+    this.filmBorderEnabled = enabled;
+    this.borderBtn.classList.toggle('active', enabled);
+    this.borderBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   }
 
   setGuideMode(mode: GuideMode): void {
@@ -489,6 +507,13 @@ export class ViewportCanvas {
     // Split-screen toggle button
     this.splitBtn.addEventListener('click', () => {
       this.setSplitScreen(!this.splitEnabled, this.splitPos);
+    });
+
+    // Film scan border toggle button
+    this.borderBtn.addEventListener('click', () => {
+      const next = !this.filmBorderEnabled;
+      this.setFilmBorderEnabled(next);
+      this.onBorderToggle?.(next);
     });
 
     // Global hotkeys (Space or \ to hold Before/After)

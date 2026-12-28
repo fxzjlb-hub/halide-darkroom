@@ -3,6 +3,12 @@
  */
 
 export {
+  FilmBorderRenderer,
+  notchStyleToFloat,
+  type FilmBorderTextures,
+} from './FilmBorderRenderer';
+
+export {
   FramebufferPool,
   KAWASE_LEVELS,
   computePyramidLevelSize,

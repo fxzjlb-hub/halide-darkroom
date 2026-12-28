@@ -95,6 +95,25 @@ export function assertRgbDocument(doc: PhotoshopDocument): void {
 }
 
 /**
+ * Returns true if the given layer is a pixel/normal layer (including Background layer)
+ * whose pixels can be read via `imaging.getPixels({ layerID })`.
+ */
+export function isPixelLayer(layer: PhotoshopLayer | null | undefined): boolean {
+  if (!layer) {
+    return false;
+  }
+  const rawKind = layer.kind;
+  if (typeof rawKind === 'number') {
+    return rawKind === 1;
+  }
+  if (rawKind !== undefined) {
+    const kindStr = String(rawKind).toLowerCase();
+    return !kindStr || kindStr.includes('pixel') || kindStr.includes('normal');
+  }
+  return true;
+}
+
+/**
  * Validates that the active layer exists and is an unlocked editable pixel layer.
  */
 export function assertEditablePixelLayer(doc: PhotoshopDocument): PhotoshopLayer {
@@ -111,21 +130,10 @@ export function assertEditablePixelLayer(doc: PhotoshopDocument): PhotoshopLayer
     throw new Error(`图层「${layer.name}」已锁定像素，请先解锁后再点击应用。`);
   }
 
-  const rawKind = layer.kind;
-  if (typeof rawKind === 'number') {
-    // Photoshop LayerKind.NORMAL (pixel layer) === 1
-    if (rawKind !== 1) {
-      throw new Error(
-        `当前图层「${layer.name}」不是普通像素图层（如智能对象、调整图层或文字层），请先栅格化或选中像素图层后再应用。`,
-      );
-    }
-  } else if (rawKind !== undefined) {
-    const kindStr = String(rawKind).toLowerCase();
-    if (kindStr && !kindStr.includes('pixel') && !kindStr.includes('normal')) {
-      throw new Error(
-        `当前图层「${layer.name}」不是普通像素图层（如智能对象、调整图层或文字层），请先栅格化或选中像素图层后再应用。`,
-      );
-    }
+  if (!isPixelLayer(layer)) {
+    throw new Error(
+      `当前图层「${layer.name}」不是普通像素图层（如智能对象、调整图层或文字层），请先栅格化或选中像素图层后再应用。`,
+    );
   }
 
   return layer;
@@ -308,13 +316,35 @@ export async function fetchPreviewProxy(
 
       let imageData: PhotoshopImageData | null = null;
       try {
-        const result = await imaging.getPixels({
-          documentID: doc.id,
-          targetSize,
-          componentSize: bitDepth,
-          colorSpace: 'RGB',
-          applyAlpha: true,
-        });
+        const activeLayer = doc.activeLayers?.[0];
+        let result: { imageData: PhotoshopImageData } | null = null;
+
+        if (activeLayer && isPixelLayer(activeLayer)) {
+          try {
+            result = await imaging.getPixels({
+              documentID: doc.id,
+              layerID: activeLayer.id,
+              targetSize,
+              componentSize: bitDepth,
+              colorSpace: 'RGB',
+              applyAlpha: true,
+            });
+          } catch {
+            // Fall back to composite document if reading the active layer directly fails
+            result = null;
+          }
+        }
+
+        if (!result) {
+          result = await imaging.getPixels({
+            documentID: doc.id,
+            targetSize,
+            componentSize: bitDepth,
+            colorSpace: 'RGB',
+            applyAlpha: true,
+          });
+        }
+
         imageData = result.imageData;
 
         const raw = await imageData.getData({ chunky: true });

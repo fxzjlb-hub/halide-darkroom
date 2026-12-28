@@ -15,6 +15,7 @@
  */
 
 import { getColorSpaceInfo, mat3ToColumnMajorFloat32 } from '../shared/colorSpaces';
+import { FilmBorderRenderer, notchStyleToFloat } from './FilmBorderRenderer';
 import { KAWASE_LEVELS, FramebufferPool, type RenderTarget } from './FramebufferPool';
 import { HistogramAnalyzer } from './HistogramAnalyzer';
 import { SHADERS } from './shaders';
@@ -93,10 +94,13 @@ const PASS_UNIFORM_LIST = {
   pass2: [
     'uInputTex',
     'uWbGain',
+    'uTemperature',
     'uEmulsionMatrix',
     'uIsMonochrome',
     'uBwSpectralWeights',
     'uPushPull',
+    'uContrast',
+    'uSaturation',
     'uDMin',
     'uDMax',
     'uGamma',
@@ -126,10 +130,16 @@ const PASS_UNIFORM_LIST = {
     'uOutputColorSpace',
     'uTileSizePx',
     'uTileOriginPx',
+    'uFullResolution',
     'uQuantMax',
     'uFlipY',
     'uCompareMode',
     'uSplitPosition',
+    'uBorderEnabled',
+    'uBorderTopTex',
+    'uBorderBottomTex',
+    'uBorderMetrics',
+    'uBorderNotchStyle',
   ],
 } as const;
 
@@ -140,6 +150,7 @@ export class WebGLFilmEngine {
   readonly gl: WebGL2RenderingContext;
 
   private readonly pool: FramebufferPool;
+  private readonly borderRenderer: FilmBorderRenderer;
   private readonly histogram: HistogramAnalyzer;
   private readonly capabilities: EngineCapabilities;
   private readonly vao: WebGLVertexArrayObject;
@@ -268,6 +279,8 @@ export class WebGLFilmEngine {
       linearFilter: halfFloatLinear,
     });
 
+    this.borderRenderer = new FilmBorderRenderer(gl, maxTextureSize);
+
     this.histogram = new HistogramAnalyzer({
       minIntervalMs: options.histogramIntervalMs ?? 50,
     });
@@ -356,6 +369,8 @@ export class WebGLFilmEngine {
       src.height,
       0,
       0,
+      src.width,
+      src.height,
       params,
       src.sampleMax,
       1, // uFlipY = 1 for direct screen presentation
@@ -435,6 +450,8 @@ export class WebGLFilmEngine {
         tileH,
         tileSpec.paddedRect.left,
         tileSpec.paddedRect.top,
+        tileSpec.fullWidth,
+        tileSpec.fullHeight,
         params,
         sampleMax,
         cropX,
@@ -452,6 +469,8 @@ export class WebGLFilmEngine {
       tileH,
       tileSpec.paddedRect.left,
       tileSpec.paddedRect.top,
+      tileSpec.fullWidth,
+      tileSpec.fullHeight,
       params,
       sampleMax,
       0, // uFlipY = 0 for top-down offscreen readback
@@ -532,6 +551,7 @@ export class WebGLFilmEngine {
     }
 
     gl.deleteVertexArray(this.vao);
+    this.borderRenderer.dispose();
     this.pool.dispose();
     this.histogram.dispose();
 
@@ -718,6 +738,7 @@ export class WebGLFilmEngine {
         params.whiteBalanceGain[1],
         params.whiteBalanceGain[2],
       );
+      gl.uniform1f(p.uniforms.uTemperature, params.temperature);
       gl.uniformMatrix3fv(
         p.uniforms.uEmulsionMatrix,
         false,
@@ -731,6 +752,8 @@ export class WebGLFilmEngine {
         params.bwSpectralWeights[2],
       );
       gl.uniform1f(p.uniforms.uPushPull, params.pushPull);
+      gl.uniform1f(p.uniforms.uContrast, params.contrast);
+      gl.uniform1f(p.uniforms.uSaturation, params.saturation);
       gl.uniform3f(p.uniforms.uDMin, hd.dMin[0], hd.dMin[1], hd.dMin[2]);
       gl.uniform3f(p.uniforms.uDMax, hd.dMax[0], hd.dMax[1], hd.dMax[2]);
       gl.uniform3f(p.uniforms.uGamma, hd.gamma[0], hd.gamma[1], hd.gamma[2]);
@@ -783,6 +806,8 @@ export class WebGLFilmEngine {
     tileH: number,
     originX: number,
     originY: number,
+    fullW: number,
+    fullH: number,
     params: ResolvedRenderParams,
     quantMax: SampleMax,
     flipY: 0 | 1,
@@ -794,6 +819,13 @@ export class WebGLFilmEngine {
   ): void {
     const gl = this.gl;
     const dstCs = getColorSpaceInfo(params.outputColorSpace);
+    const borderEnabled = Boolean(params.filmBorderEnabled);
+    const border = params.border;
+
+    const borderTex = borderEnabled
+      ? this.borderRenderer.getTextures(border, fullW, fullH)
+      : null;
+    const fallbackTex = borderTex ? null : this.borderRenderer.getEmptyTexture();
 
     gl.bindVertexArray(this.vao);
     this.pool.bind(target, viewportW, viewportH);
@@ -802,6 +834,8 @@ export class WebGLFilmEngine {
     gl.useProgram(p.program);
     this.bindTextureUnit(0, filmTex, p.uniforms.uInputTex);
     this.bindTextureUnit(1, origTex, p.uniforms.uOriginalTex);
+    this.bindTextureUnit(2, borderTex ? borderTex.topTex : fallbackTex!, p.uniforms.uBorderTopTex);
+    this.bindTextureUnit(3, borderTex ? borderTex.bottomTex : fallbackTex!, p.uniforms.uBorderBottomTex);
     gl.uniformMatrix3fv(
       p.uniforms.uRec709ToDst,
       false,
@@ -810,10 +844,20 @@ export class WebGLFilmEngine {
     gl.uniform1i(p.uniforms.uOutputColorSpace, dstCs.numericId);
     gl.uniform2f(p.uniforms.uTileSizePx, tileW, tileH);
     gl.uniform2f(p.uniforms.uTileOriginPx, originX, originY);
+    gl.uniform2f(p.uniforms.uFullResolution, fullW, fullH);
     gl.uniform1f(p.uniforms.uQuantMax, quantMax);
     gl.uniform1i(p.uniforms.uFlipY, flipY);
     gl.uniform1i(p.uniforms.uCompareMode, compareMode);
     gl.uniform1f(p.uniforms.uSplitPosition, splitPosition);
+    gl.uniform1f(p.uniforms.uBorderEnabled, borderEnabled ? 1.0 : 0.0);
+    gl.uniform4f(
+      p.uniforms.uBorderMetrics,
+      border.railHeightRatio,
+      border.sideWidthRatio,
+      border.edgeRoughness,
+      border.cornerRadius,
+    );
+    gl.uniform1f(p.uniforms.uBorderNotchStyle, notchStyleToFloat(border.notchStyle));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -1053,6 +1097,8 @@ export class WebGLFilmEngine {
     tileH: number,
     originX: number,
     originY: number,
+    fullW: number,
+    fullH: number,
     params: ResolvedRenderParams,
     sampleMax: SampleMax,
     cropX: number,
@@ -1075,6 +1121,8 @@ export class WebGLFilmEngine {
         tileH,
         originX,
         originY,
+        fullW,
+        fullH,
         params,
         sampleMax,
         0,
@@ -1109,6 +1157,8 @@ export class WebGLFilmEngine {
       tileH,
       originX,
       originY,
+      fullW,
+      fullH,
       params,
       sampleMax,
       0,
@@ -1151,6 +1201,8 @@ export class WebGLFilmEngine {
       tileH,
       originX,
       originY,
+      fullW,
+      fullH,
       params,
       sampleMax,
       0,

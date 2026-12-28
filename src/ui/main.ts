@@ -62,6 +62,7 @@ export interface HalideLabHook {
   resetParams: () => void;
   setCompareOriginal: (active: boolean) => void;
   setSplitScreen: (enabled: boolean, position?: number) => void;
+  setFilmBorderEnabled: (enabled: boolean) => void;
   setGuideMode: (mode: GuideMode) => void;
   setDrawerSectionOpen: (section: 'development' | 'optics' | 'grain', open: boolean) => void;
   setAllDrawerSectionsOpen: (open: boolean) => void;
@@ -249,6 +250,7 @@ class HalideDarkroomApp {
 
     this.viewport = new ViewportCanvas({
       enableFileDrop: !isUxp,
+      initialFilmBorderEnabled: this.params.filmBorderEnabled,
       onCompareChange: (active) => {
         this.compareOriginal = active;
         this.scheduleRender(true);
@@ -257,6 +259,11 @@ class HalideDarkroomApp {
         this.splitEnabled = enabled;
         this.splitPosition = pos;
         this.scheduleRender(false);
+      },
+      onBorderToggle: (enabled) => {
+        this.params = { ...this.params, filmBorderEnabled: enabled };
+        this.drawer.update(this.params);
+        this.scheduleRender(true);
       },
       onFileDrop: (file) => {
         void this.adapter.loadFile?.(file);
@@ -290,6 +297,9 @@ class HalideDarkroomApp {
       initialParams: this.params,
       onChange: (patch) => {
         this.params = { ...this.params, ...patch };
+        if (typeof patch.filmBorderEnabled === 'boolean') {
+          this.viewport.setFilmBorderEnabled(patch.filmBorderEnabled);
+        }
         this.scheduleRender(true);
       },
     });
@@ -388,14 +398,7 @@ class HalideDarkroomApp {
     this.installDebugHook();
   }
 
-  private handleDocMeta(meta: DocumentMeta | null): void {
-    this.docMeta = meta;
-    if (!meta) {
-      this.docReadoutEl.textContent = 'No active RGB document';
-      this.primaryBtn.disabled = true;
-      return;
-    }
-
+  private updateDocReadout(meta: DocumentMeta): void {
     this.primaryBtn.disabled = false;
     const bitNote = meta.bitDepth === 16 ? '16-bit' : '8-bit';
     this.docReadoutEl.innerHTML =
@@ -403,6 +406,17 @@ class HalideDarkroomApp {
       `<span class="accent">${meta.width}×${meta.height}</span>` +
       `<span>${bitNote}</span>` +
       `<span>${meta.colorSpace}</span>`;
+  }
+
+  private handleDocMeta(meta: DocumentMeta | null): void {
+    this.docMeta = meta;
+    if (!meta) {
+      this.docReadoutEl.textContent = '未检测到打开的 RGB 文档';
+      this.primaryBtn.disabled = true;
+      return;
+    }
+
+    this.updateDocReadout(meta);
 
     // Sync input/output color space with document profile when opening a new document
     const nextPatch: Partial<DarkroomParams> = {
@@ -412,7 +426,14 @@ class HalideDarkroomApp {
 
     // Restore persisted layer metadata snapshot when re-selecting a Halide layer in PS
     if (meta.savedSnapshot?.params) {
-      this.applyParams(meta.savedSnapshot.params);
+      const saved = meta.savedSnapshot.params;
+      this.applyParams({
+        ...saved,
+        temperature: saved.temperature ?? 0,
+        contrast: saved.contrast ?? 0,
+        saturation: saved.saturation ?? 0,
+        filmBorderEnabled: saved.filmBorderEnabled ?? false,
+      });
       this.setToast(`已恢复上次参数: ${meta.savedSnapshot.stockName}`, 'info');
     } else {
       this.params = { ...this.params, ...nextPatch };
@@ -421,7 +442,19 @@ class HalideDarkroomApp {
   }
 
   private handleProxyImage(meta: DocumentMeta, image: ImageBufferInput): void {
-    this.docMeta = meta;
+    const prevMeta = this.docMeta;
+    const isNewTarget =
+      !prevMeta ||
+      prevMeta.docId !== meta.docId ||
+      prevMeta.activeLayerName !== meta.activeLayerName;
+
+    if (isNewTarget) {
+      this.handleDocMeta(meta);
+    } else {
+      this.docMeta = meta;
+      this.updateDocReadout(meta);
+    }
+
     this.proxyImage = image;
     this.engine.setSourceImage(image);
     this.viewport.setImageDimensions(image.width, image.height);
@@ -512,6 +545,7 @@ class HalideDarkroomApp {
     this.params = { ...this.params, ...next };
     this.canisterBar.setSelected(this.params.stockId);
     this.evDial.setValue(this.params.exposureEv);
+    this.viewport.setFilmBorderEnabled(Boolean(this.params.filmBorderEnabled));
     this.drawer.update(this.params);
     this.scheduleRender(true);
   }
@@ -623,6 +657,10 @@ class HalideDarkroomApp {
       },
       setSplitScreen: (enabled, position) => {
         this.viewport.setSplitScreen(enabled, position);
+        this.renderNow();
+      },
+      setFilmBorderEnabled: (enabled) => {
+        this.applyParams({ filmBorderEnabled: Boolean(enabled) });
         this.renderNow();
       },
       setGuideMode: (mode) => this.viewport.setGuideMode(mode),

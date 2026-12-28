@@ -52,6 +52,7 @@ export class UxpWebViewAdapter implements TransportAdapter {
   private readonly pendingProxy = new Map<string, PendingProxyMeta>();
   private readonly pendingTiles = new Map<string, PendingTileMeta>();
   private activeJobId: string | null = null;
+  private activeExportParams: DarkroomParams | null = null;
   private readonly onMessageBound: (event: MessageEvent) => void;
   private disposed = false;
 
@@ -75,6 +76,7 @@ export class UxpWebViewAdapter implements TransportAdapter {
   async startExport(params: DarkroomParams, targetLayerName: string): Promise<void> {
     const jobId = createTransferId('export');
     this.activeJobId = jobId;
+    this.activeExportParams = { ...params };
     this.callbacks?.onProgress({
       jobId,
       completedTiles: 0,
@@ -86,7 +88,7 @@ export class UxpWebViewAdapter implements TransportAdapter {
     this.postToHost({
       type: 'START_RENDER_EXPORT',
       jobId,
-      params,
+      params: { ...params },
       targetLayerName,
     });
   }
@@ -104,6 +106,8 @@ export class UxpWebViewAdapter implements TransportAdapter {
     this.completedBuffers.clear();
     this.pendingProxy.clear();
     this.pendingTiles.clear();
+    this.activeJobId = null;
+    this.activeExportParams = null;
     this.callbacks = null;
   }
 
@@ -166,6 +170,7 @@ export class UxpWebViewAdapter implements TransportAdapter {
           msg.progress.status === 'error'
         ) {
           this.activeJobId = null;
+          this.activeExportParams = null;
         }
         this.callbacks?.onProgress(msg.progress);
         break;
@@ -174,6 +179,7 @@ export class UxpWebViewAdapter implements TransportAdapter {
       case 'HOST_ERROR': {
         if (msg.jobId && msg.jobId === this.activeJobId) {
           this.activeJobId = null;
+          this.activeExportParams = null;
         }
         this.callbacks?.onStatus(msg.message, 'error');
         break;
@@ -236,13 +242,18 @@ export class UxpWebViewAdapter implements TransportAdapter {
         data: pixelData,
       };
 
+      const effectiveParams: DarkroomParams = {
+        ...tileMeta.params,
+        ...(this.activeExportParams ?? {}),
+      };
+
       const result = await this.callbacks.onRenderTile({
         jobId: tileMeta.jobId,
         tileIndex: tileMeta.tileIndex,
         totalTiles: tileMeta.totalTiles,
         tileSpec: tileMeta.tileSpec,
         image,
-        params: tileMeta.params,
+        params: effectiveParams,
         targetBitDepth: tileMeta.bitDepth,
         targetSampleMax: tileMeta.sampleMax,
       });
